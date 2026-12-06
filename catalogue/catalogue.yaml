@@ -18,7 +18,13 @@ variants:
   forte: 1.0
 # Longest side of a web image, in pixels.
 size_limit: 2500
-jpeg_quality: 90
+# AVIF encoding of the web images: quality from 1 to 100, chroma sampling ("4:4:4" keeps full
+# colour resolution, "4:2:0" halves it) and encoder effort from 0 (fastest) to 9 (slowest).
+# The effort 3 takes about 2 seconds for an image of 2500 pixels. The effort 4 takes about 11
+# seconds for a file that is not smaller.
+avif_quality: 85
+avif_chroma: "4:4:4"
+avif_effort: 3
 # Output level (sRGB, 0 to 255) of the grey card when a calibration sets the exposure.
 # The level 118 is the level of a grey card with a reflectance of 18 %.
 card_level: 118

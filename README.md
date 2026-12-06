@@ -34,7 +34,7 @@ The correction removes what the camera or the light added. It does not change th
 4. **Lighting, for watercolours and sanguines.** The generator estimates the paper on the whole straightened sheet, before the crop to the output window, so that the estimate does not depend on the window. The paper pixels lie in the border, close to the local maximum of the luminance, below the clipping level and above 70 % of the paper level of the border. Their ratios of red to green and of blue to green stay within 6 % (logarithmic) of the median ratios. The ratio test removes the pale strokes of a sanguine or a wash, which are as bright as the paper but have another colour. `flat_field` fits a polynomial surface to the luminance of the paper pixels only. The paper has one colour for the whole sheet: the median colour of the paper pixels at the reference lighting. The correction removes the variation of the luminance surface across the sheet. A multiplicative gain keeps the contrast of a stroke relative to the paper around it, so that pale strokes stay visible. The correction does not remove a colour cast that varies across the sheet (for example paper that is bluer on one side). The generator warns when the surface varies by more than 15 % across the sheet. If the paper covers fewer than three sides of the border, the generator makes no correction and says so. If most of the border is clipped to white, or the paper pixels cover less than 10 % of the border and at least 25 % of it is clipped, the generator applies a uniform gain that scales the luminance of the paper to that of the paper target. It does not correct the lighting and it warns.
 5. **Colour, for oil paintings.** An oil painting has no paper to measure. A photograph with a calibration sheet and a grey card gives exact gains: see [Calibration sheet and grey card](#calibration-sheet-and-grey-card). For such a work, the generator reads the crop in linear light as float values that the conversion to sRGB does not clip, applies the black point, the gains and the roll-off, and encodes to 8-bit sRGB once at the end. A saturated colour of a wide gamut (Display P3) is not clipped before the gains. A work without a calibration keeps the 8-bit path, and its output does not change. Without a sheet, the white balance has three variants, which the review sheet shows side by side: `aucune` (unchanged), `douce` (half of the estimated correction) and `forte` (the whole estimated correction). The estimate is the geometric mean of two estimators: a white patch on the brightest near-neutral pixels and the shades of grey estimate with a norm of 6. The gain stays within a factor of 1.4. The artist chooses the variant.
 6. **Presentation, for watercolours and sanguines.** See the `presentation` field below.
-7. **Encoding.** sRGB JPEG, quality 90, 4:4:4 chroma, with a compact sRGB profile, an EXIF copyright and XMP rights. No other metadata stays. When the pipeline is the identity and the source is a small untagged sRGB JPEG, the generator copies the file without encoding it again and writes the same metadata.
+7. **Encoding.** AVIF, see [Format of the web images](#format-of-the-web-images). The generator encodes every output, including a work that no correction changes.
 
 The conversion from an embedded colour profile to sRGB uses the relative colorimetric intent with black point compensation. The profiles of cameras and scanners are matrix profiles. The perceptual intent has no gamut mapping to offer for them, and the relative intent keeps the hues.
 
@@ -174,9 +174,33 @@ uv run --locked python scripts/generer.py
 uv run --locked python scripts/revue.py
 ```
 
-Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.jpg` for review. It writes `images/<series>/<slug>.jpg` only for a work with `valide: true`. It limits the long side to 2500 pixels.
+Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels. A run of the 15 catalogued works takes about 40 seconds.
 
 The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting with a `calibration` shows the source (with the outline of the sheet in orange and the crop in green) and the correction by the grey card, with the card name, the gains, the measured size with its uncertainty and the scale. A watercolour or a sanguine with a `calibration` also shows the outline of the sheet and its measured size. Any other oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
+
+### Format of the web images
+
+The web sources are AVIF files (AV1 compression). These settings are in `catalogue/catalogue.yaml`:
+
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| `avif_quality` | 85 | Quality from 1 to 100. |
+| `avif_chroma` | `"4:4:4"` | Chroma sampling. `"4:4:4"` keeps the colour at full resolution. `"4:2:0"` halves it. |
+| `avif_effort` | 3 | Encoder effort from 0 (fastest) to 9 (slowest). |
+
+The image is 8 bits per channel in sRGB. The file carries the compact sRGB ICC profile, the EXIF copyright and artist, and the XMP rights. No other metadata stays. The EXIF block states a resolution of 72 pixels per inch, which libvips always writes.
+
+Reasons for the format:
+
+- **Size.** On the 15 catalogued works, AVIF at quality 85 is 29 % smaller than JPEG at quality 90 with 4:4:4 chroma (12.3 MB instead of 17.4 MB). The decoded pixels stay close to the former JPEG files (a peak signal-to-noise ratio from 35 to 47 dB, mean 41 dB), without a visible loss.
+- **Reader.** sharp, which Astro uses for the images of the website, reads AVIF.
+- **JPEG XL.** The libvips of the pipeline and the prebuilt sharp of Astro do not read or write JPEG XL.
+
+The effort has little effect on the size and a large effect on the time. For an image of 2500 pixels on the long side, the effort 3 takes about 2 seconds, the effort 4 about 11 seconds, the effort 6 about 27 seconds and the effort 9 about 86 seconds. The files are within 1.2 % of the same size. Two runs of the generator write byte-identical files.
+
+A reader of `images/` accepts both `.avif` and `.jpg` during the transition from the former JPEG files, and prefers `.avif` when both exist (`find_web_image` in `scripts/commun.py`). The generator writes `.avif` only. It never deletes a `.jpg` file. The review sheet and the duplicate sheets stay JPEG files, because they are for viewing only.
+
+**Print.** A PDF file cannot embed an AVIF image. A script that builds a PDF file (for example the scripts of the identity repository) must first convert the AVIF file to JPEG or PNG. With pyvips: `pyvips.Image.new_from_file("image.avif").write_to_file("image.png")`. PNG keeps the decoded pixels without a second loss. JPEG adds a second lossy step.
 
 ## Find duplicates
 

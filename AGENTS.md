@@ -14,11 +14,11 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 
 | Path | Contents |
 | --- | --- |
-| `scripts/` | Commands to propose settings, generate JPEG images, build a review sheet and find duplicates. Calibration: `feuille_calibration.py` (generates the sheets), `calibration.py` (detects the sheet and measures the grey card and the size), `dessin.py` (SVG and PDF drawing), `protocole.py` (PDF of the protocol) and `verifier_calibration.py` (synthetic test). |
+| `scripts/` | Commands to propose settings, generate AVIF images, build a review sheet and find duplicates. Calibration: `feuille_calibration.py` (generates the sheets), `calibration.py` (detects the sheet and measures the grey card and the size), `dessin.py` (SVG and PDF drawing), `protocole.py` (PDF of the protocol) and `verifier_calibration.py` (synthetic test). |
 | `calibration/` | Printable calibration sheets (SVG and PDF), their layout `disposition.yaml` (read by the generator and the detector) and the protocol of the painter `LIRE-AVANT-LA-PHOTO.md` with its PDF. |
-| `catalogue/catalogue.yaml` | Settings shared by every work: paper target colour, paper margin, black floor, highlight roll-off, variant strengths. |
+| `catalogue/catalogue.yaml` | Settings shared by every work: paper target colour, paper margin, black floor, highlight roll-off, variant strengths, AVIF quality, chroma and effort. |
 | `catalogue/<series>/<slug>.yaml` | Source path, source fingerprint, artwork details and correction settings for one work. |
-| `images/<series>/<slug>.jpg` | Reproducible web sources for the website. Only works with `valide: true`. |
+| `images/<series>/<slug>.avif` | Reproducible web sources for the website (AVIF, settings in `catalogue/catalogue.yaml`). Only works with `valide: true`. Readers also accept `.jpg` during the transition. |
 | `.local/configuration.toml` | Ignored local setting for the source root. |
 | `pyproject.toml`, `uv.lock` | Python project and locked dependencies. |
 | `~/.cache/guenola-sahut-scratch/revue/` | Local review sheet, duplicates report, proposal previews and all generated images (`images/`). |
@@ -32,6 +32,7 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 - The size that the calibration measures is exact in the plane of the sheet. A thick work needs a spacer under the sheet, or `calibration.profondeur_millimetres`.
 - The calibration sheet gives geometry only. Never print a colour reference on it. The grey card gives the colour.
 - Change the layout of a sheet only in `calibration/disposition.yaml`. Generate the sheets and the protocol again with `feuille_calibration.py` and `protocole.py`. Run `verifier_calibration.py` after a change of the detection or of the layout.
+- The web sources are AVIF. A PDF file cannot embed AVIF: a print script converts to JPEG or PNG first.
 - The pipeline reads JPEG, HEIC, HEIF, TIFF and PNG. It does not read RAW files.
 - User-facing content is in French, with correct accents. Never use the em dash or the en dash (the long dashes).
 - Commit directly on `main`. Messages follow Conventional Commits, in English. Do not mention AI tools or assistants, and add no `Co-Authored-By` or "Generated with" lines.

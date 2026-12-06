@@ -43,6 +43,12 @@ TECHNIQUES = ("huile", "aquarelle", "sanguine")
 PRESENTATIONS = ("papier", "image")
 WHITE_MODES = ("aucune", "papier", "zone", "variante")
 VARIANTS = ("aucune", "douce", "forte")
+# Format of the web images. The generator writes AVIF. A reader of `images/` also accepts JPEG
+# during the transition from the former format, and prefers AVIF when both files exist.
+WEB_SUFFIX = ".avif"
+WEB_SUFFIXES = (".avif", ".jpg")
+# Chroma sampling of the AVIF encoder, and the value of the `subsample_mode` option of libvips.
+AVIF_CHROMA = {"4:4:4": "off", "4:2:0": "on"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".gif", ".avif", ".heic", ".jp2"}
 
 # Keys of a settings file, in the order in which the scripts write them.
@@ -68,7 +74,9 @@ CATALOGUE_KEYS = {
     "gain_limit": "Highest gain that a colour correction can apply.",
     "variants": "Strength of each variant of the white balance of oil paintings.",
     "size_limit": "Longest side of a web image, in pixels.",
-    "jpeg_quality": "JPEG quality from 1 to 100.",
+    "avif_quality": "AVIF quality from 1 to 100.",
+    "avif_chroma": "AVIF chroma sampling: \"4:4:4\" (full resolution) or \"4:2:0\" (half resolution).",
+    "avif_effort": "AVIF encoder effort from 0 (fastest) to 9 (slowest).",
     "card_level": "Output level, from 0 to 255, of the grey card when a calibration sets the exposure.",
 }
 
@@ -176,7 +184,12 @@ def load_catalogue():
     check_number(data["highlight_knee"], "highlight_knee", 0.5, 1)
     check_number(data["gain_limit"], "gain_limit", 1, 10)
     check_number(data["size_limit"], "size_limit", 256, 20000)
-    check_number(data["jpeg_quality"], "jpeg_quality", 1, 100)
+    check_number(data["avif_quality"], "avif_quality", 1, 100)
+    if data["avif_chroma"] not in AVIF_CHROMA:
+        raise ValueError(f"avif_chroma doit valoir {' ou '.join(AVIF_CHROMA)}.")
+    check_number(data["avif_effort"], "avif_effort", 0, 9)
+    if not isinstance(data["avif_effort"], int):
+        raise ValueError("avif_effort doit être un entier de 0 à 9.")
     check_number(data["card_level"], "card_level", 30, 230)
     variants = data["variants"]
     if not isinstance(variants, dict) or set(variants) != {"douce", "forte"}:
@@ -354,11 +367,20 @@ def oriented_size(size, width, height):
 
 
 def output_path(settings_path, settings):
-    return REPOSITORY / "images" / settings["series"] / f"{settings_path.stem}.jpg"
+    return REPOSITORY / "images" / settings["series"] / f"{settings_path.stem}{WEB_SUFFIX}"
 
 
 def scratch_path(settings_path, settings):
-    return GENERATED / settings["series"] / f"{settings_path.stem}.jpg"
+    return GENERATED / settings["series"] / f"{settings_path.stem}{WEB_SUFFIX}"
+
+
+def find_web_image(path):
+    """Return the web image that exists for a path, whatever its suffix, or None.
+
+    The suffix of `path` is ignored. The function tries the suffixes of `WEB_SUFFIXES` in
+    order, so that an AVIF file wins over a JPEG file of the former format.
+    """
+    return next((candidate for candidate in (path.with_suffix(suffix) for suffix in WEB_SUFFIXES) if candidate.is_file()), None)
 
 
 def load_heif(path):

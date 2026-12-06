@@ -1,4 +1,4 @@
-"""Generate web images from the catalogue.
+"""Generate web images (AVIF) from the catalogue.
 
 Every image goes to the scratch review folder. Only a work with `valide: true` also goes
 to `images/`.
@@ -9,14 +9,14 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, GENERATED, HEIF_SUFFIXES, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, AVIF_CHROMA, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
 from calibration import OVERLAP_LIMIT, compare_sizes, load_layout, measure_work, overlap_share, paper_card_warning, white_balance_gains
 from correction import LUMINANCE, decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
 from geometrie import FULL_WINDOW, rectify, sheet_size
-from metadonnees import write_metadata
+from metadonnees import with_metadata
 
 
 @dataclass
@@ -38,7 +38,6 @@ class Prepared:
     window: tuple
     margin_pixels: float
     reference: np.ndarray | None
-    passthrough: bool
     warnings: list = field(default_factory=list)
 
 
@@ -109,19 +108,6 @@ def is_identity(settings, window):
             and settings["white_point"] == 255 and not settings["rotation"] and window == FULL_WINDOW)
 
 
-def can_pass_through(source, header, settings, window, limit):
-    """Tell whether the source file can be copied without encoding it again.
-
-    The pipeline must be the identity and the source must already be a small sRGB JPEG
-    without rotation. Copying avoids a generation of JPEG compression.
-    """
-    return (is_identity(settings, window) and source.suffix.lower() in (".jpg", ".jpeg")
-            and header.bands == 3 and header.format == "uchar" and not header.get_typeof("icc-profile-data")
-            and (not header.get_typeof("orientation") or header.get("orientation") == 1)
-            and max(header.width, header.height) <= limit
-            and settings["crop"] == rectangle(header.width, header.height))
-
-
 def prepare(settings_path, root, catalogue):
     settings = load_settings(settings_path)
     source = source_path(root, settings["source"])
@@ -135,8 +121,6 @@ def prepare(settings_path, root, catalogue):
     warnings.extend(check_calibration_geometry(settings_path, settings, corners, (original.width, original.height)))
     reference = settings["white_reference"]
     colour = reference_colour(original, reference) if reference["mode"] == "zone" else None
-    header = original if source.suffix.lower() in HEIF_SUFFIXES else pyvips.Image.new_from_file(source)
-    passthrough = can_pass_through(source, header, settings, window, limit)
     pixels = linear = None
     if is_card_calibrated(settings):
         linear = rectify(original, corners, window, limit, linear=True)
@@ -156,7 +140,7 @@ def prepare(settings_path, root, catalogue):
     sheet = None
     if reference["mode"] in ("papier", "zone") and not is_identity(settings, window):
         sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
-    return Prepared(settings_path, settings, source, pixels, linear, sheet, window, margin, colour, passthrough, warnings)
+    return Prepared(settings_path, settings, source, pixels, linear, sheet, window, margin, colour, warnings)
 
 
 def correct(prepared, catalogue, variant=None, black_point=True):
@@ -242,15 +226,20 @@ def correct(prepared, catalogue, variant=None, black_point=True):
     return encode(linear), report
 
 
-def encode_jpeg(pixels, quality):
-    image = pyvips.Image.new_from_array(pixels, interpretation="srgb")
-    data = image.jpegsave_buffer(Q=quality, subsample_mode="off", optimize_coding=True, strip=True)
-    return write_metadata(data)
+def encode_avif(pixels, catalogue):
+    """Encode 8-bit sRGB pixels as an AVIF file, with the metadata of the catalogue.
+
+    The settings come from the catalogue: quality, chroma sampling and effort. The encoder is AV1
+    at 8 bits per channel. The effort has little effect on the size and a large effect on the time.
+    """
+    image = with_metadata(pyvips.Image.new_from_array(pixels, interpretation="srgb"))
+    return image.heifsave_buffer(Q=catalogue["avif_quality"], compression="av1", bitdepth=8, effort=catalogue["avif_effort"],
+                                 subsample_mode=AVIF_CHROMA[catalogue["avif_chroma"]])
 
 
 def write_file(destination, data):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=destination.parent, suffix=".jpg", delete=False) as temporary:
+    with NamedTemporaryFile(dir=destination.parent, suffix=".avif", delete=False) as temporary:
         staged = Path(temporary.name)
         temporary.write(data)
     try:
@@ -263,18 +252,14 @@ def write_file(destination, data):
 def generate(settings_path, root, catalogue):
     prepared = prepare(settings_path, root, catalogue)
     settings = prepared.settings
-    if prepared.passthrough:
-        data = write_metadata(prepared.source.read_bytes())
-        report = {"warnings": list(prepared.warnings), "passthrough": True}
-    else:
-        pixels, report = correct(prepared, catalogue)
-        data = encode_jpeg(pixels, catalogue["jpeg_quality"])
+    pixels, report = correct(prepared, catalogue)
+    data = encode_avif(pixels, catalogue)
     destinations = [scratch_path(settings_path, settings)]
     final = output_path(settings_path, settings)
     if settings["valide"]:
         destinations.append(final)
-    elif final.exists():
-        report["warnings"].append(f"{final} existe pour une œuvre qui n’est pas validée.")
+    elif existing := find_web_image(final):
+        report["warnings"].append(f"{existing} existe pour une œuvre qui n’est pas validée.")
     for destination in destinations:
         write_file(destination, data)
     return destinations, report
@@ -291,8 +276,7 @@ def main():
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
             destinations, report = generate(path, root, catalogue)
-            print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations)
-                  + (" (copie sans réencodage)" if report.get("passthrough") else ""))
+            print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:
                 print(f"  attention : {warning}")
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:

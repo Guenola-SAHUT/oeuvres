@@ -460,7 +460,7 @@ def check_scenario(scenario, painting, layout, catalogue, profile, check):
     # Black point: the gains come from the card colour after the levels, so the card stays neutral.
     leveled = dict(settings, black_point=25)
     card = np.array(block["couleur_carte"], np.float32)
-    flat = Prepared(settings_path, leveled, path, None, np.tile(card, (8, 8, 1)), None, FULL_WINDOW, 0.0, None, False, [])
+    flat = Prepared(settings_path, leveled, path, None, np.tile(card, (8, 8, 1)), None, FULL_WINDOW, 0.0, None, [])
     grey = correct(flat, catalogue)[0].reshape(-1, 3)[0].astype(int)
     check("point noir : la carte reste neutre (niveaux sRGB)", float(grey.max() - grey.min()), 1.0, "")
     wrong = levels(card, 25, 255, catalogue["black_floor"]) * np.array(block["gains"], np.float32)
