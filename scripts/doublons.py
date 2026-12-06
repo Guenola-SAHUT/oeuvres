@@ -7,11 +7,12 @@ from pathlib import Path
 
 from commun import (
     DECODED_LIMIT, IMAGE_SUFFIXES, LOSSLESS_SUFFIXES, REVIEW, cv2, estimated_decoded_bytes, load_source, np, pyvips, slug,
-    source_root, thumbnail,
+    source_root, thumbnail, tifffile,
 )
 
 
 HASH_DISTANCE = 8
+SAME_AREA = 0.98
 DERIVATIVE = re.compile(r"(?:^|-)(?:captures?(?:-d-ecran)?|screenshots?|collages?|montages?|planches?|mosaiques?|triptyques?|diptyques?)(?:-|$)")
 
 
@@ -31,11 +32,17 @@ class Candidate:
         return self.path.suffix.lower() in LOSSLESS_SUFFIXES
 
     @property
+    def area(self):
+        return self.width * self.height
+
+    @property
+    def originals(self):
+        return bool({slug(part) for part in self.path.parts[:-1]} & {"originaux", "scans"})
+
+    @property
     def rank(self):
-        # A larger image comes first. For the same pixel size, a lossless file comes before a JPEG file.
-        folders = {slug(part) for part in self.path.parts[:-1]}
-        return (self.derivative, -(self.width * self.height), not self.lossless,
-                not bool(folders & {"originaux", "scans"}), self.path.as_posix())
+        """Order candidates before grouping: a larger image first, then a lossless file."""
+        return (self.derivative, -self.area, not self.lossless, not self.originals, self.path.as_posix())
 
     def matches(self, other):
         aspect = (self.width * other.height) / (self.height * other.width)
@@ -49,6 +56,20 @@ def fingerprint(pixels):
     return int.from_bytes(np.packbits(frequencies > np.median(frequencies)).tobytes())
 
 
+def preference(group):
+    """Order the members of a group: the file to keep comes first.
+
+    Two files have the same definition when their pixel areas differ by at most 2 %, since
+    a slightly different crop must not decide between a scan and a JPEG file. Among the
+    files of the same definition as the largest, a lossless file comes before a JPEG file,
+    then a file in a folder of originals or scans, then the larger area.
+    """
+    largest = max((member.area for member in group if not member.derivative), default=0)
+    return sorted(group, key=lambda member: (member.derivative, member.area < SAME_AREA * largest,
+                                             not member.lossless, not member.originals, -member.area,
+                                             member.path.as_posix()))
+
+
 def group_candidates(candidates):
     groups = []
     for candidate in sorted(candidates, key=lambda member: member.rank):
@@ -58,7 +79,7 @@ def group_candidates(candidates):
                 break
         else:
             groups.append([candidate])
-    return [group for group in groups if len(group) > 1]
+    return [preference(group) for group in groups if len(group) > 1]
 
 
 def scan(root):
@@ -75,9 +96,14 @@ def scan(root):
             source = load_source(path)
             pixels = thumbnail(path, 128).numpy()
             candidates.append(Candidate(relative, source.width, source.height, fingerprint(pixels)))
-        except (OSError, pyvips.Error, cv2.error):
+        except (OSError, ValueError, pyvips.Error, cv2.error, tifffile.TiffFileError):
             unreadable.append(relative)
     return candidates, skipped, unreadable
+
+
+def gigabytes(value):
+    """Format a size in bytes as gigabytes with a decimal comma."""
+    return f"{value / 1e9:.1f}".replace(".", ",")
 
 
 def quote(path):
@@ -92,7 +118,7 @@ def report(root):
         f"{len(candidates)} images analysées. {len(groups)} groupes à vérifier.", "",
         "La comparaison tolère de petites différences de cadrage ou de couleur. Vérifier les groupes visuellement.",
         "La recommandation retient la définition la plus élevée parmi les fichiers dont le nom ne signale pas de capture ou de montage.",
-        "À définition égale, un fichier sans perte (TIFF, PNG) passe avant un JPEG.", "",
+        "Deux fichiers ont la même définition quand leurs surfaces en pixels diffèrent de 2 % au plus. Dans ce cas, un fichier sans perte (TIFF, PNG) passe avant un JPEG.", "",
     ]
     for index, group in enumerate(groups, 1):
         lines.extend([f"## Groupe {index}", ""])
@@ -103,8 +129,8 @@ def report(root):
             kind = ", sans perte" if member.lossless else ""
             lines.append(f"- {label}{quote(member.path)} ({member.width} × {member.height} pixels{kind})")
         lines.append("")
-    lines.extend([f"## Fichiers ignorés : taille décodée estimée de plus de {DECODED_LIMIT / 1e9:.1f} Go ({len(skipped)})", ""])
-    lines.extend(f"- {quote(path)} ({estimate / 1e9:.1f} Go)" for path, estimate in skipped)
+    lines.extend([f"## Fichiers ignorés : taille décodée estimée de plus de {gigabytes(DECODED_LIMIT)} Go ({len(skipped)})", ""])
+    lines.extend(f"- {quote(path)} ({gigabytes(estimate)} Go)" for path, estimate in skipped)
     lines.extend(["", f"## Fichiers illisibles ({len(unreadable)})", ""])
     lines.extend(f"- {quote(path)}" for path in unreadable)
     lines.append("")
