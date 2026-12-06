@@ -70,6 +70,10 @@ def preference(group):
                                              member.path.as_posix()))
 
 
+def recommended(group):
+    return group[0] if group and not group[0].derivative else None
+
+
 def group_candidates(candidates):
     groups = []
     for candidate in sorted(candidates, key=lambda member: member.rank):
@@ -88,17 +92,25 @@ def review_groups(root):
     groups = group_candidates(candidates)
     decision_path = REPOSITORY / "catalogue" / "doublons.yaml"
     decisions = read_yaml(decision_path) if decision_path.is_file() else {"groups": []}
-    decisions = decisions.get("groups", [])
+    decisions = decisions.get("groups") or []
     if not isinstance(decisions, list):
         raise ValueError(f"{decision_path}: groups must be a list.")
-    decided_numbers = set()
+    decided_members = set()
     for decision in decisions:
-        if not isinstance(decision, dict) or not isinstance(decision.get("number"), int):
-            raise ValueError(f"{decision_path}: each group needs an integer number.")
-        if decision["number"] in decided_numbers:
-            raise ValueError(f"{decision_path}: group {decision['number']} is listed more than once.")
-        decided_numbers.add(decision["number"])
-    undecided = [(number, group) for number, group in enumerate(groups, 1) if number not in decided_numbers]
+        if not isinstance(decision, dict) or not isinstance(decision.get("members"), list):
+            raise ValueError(f"{decision_path}: each group needs a members list.")
+        members = tuple(sorted(decision["members"]))
+        if members in decided_members:
+            raise ValueError(f"{decision_path}: members are listed more than once.")
+        decided_members.add(members)
+        if decision.get("kept") is not None and decision["kept"] not in members:
+            raise ValueError(f"{decision_path}: kept must be a member of its group.")
+    group_members = {tuple(sorted(member.path.as_posix() for member in group)) for group in groups}
+    stale = decided_members - group_members
+    undecided = [(number, group) for number, group in enumerate(groups, 1)
+                 if tuple(sorted(member.path.as_posix() for member in group)) not in decided_members]
+    if stale:
+        print(f"Décisions périmées : {len(stale)}. Les groupes modifiés ou absents doivent être revus.")
     return candidates, groups, undecided, skipped, unreadable
 
 
@@ -114,8 +126,9 @@ def scan(root):
                 skipped.append((relative, estimate))
                 continue
             source = load_source(path)
-            pixels = thumbnail(path, 128).numpy()
+            pixels = thumbnail(path, 128, decoded=source).numpy()
             candidates.append(Candidate(relative, source.width, source.height, fingerprint(pixels)))
+            del source
         except (OSError, ValueError, pyvips.Error, cv2.error, tifffile.TiffFileError):
             unreadable.append(relative)
     return candidates, skipped, unreadable

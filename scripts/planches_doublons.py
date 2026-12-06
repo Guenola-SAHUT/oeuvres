@@ -9,7 +9,7 @@ import textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 from commun import REVIEW, source_root, thumbnail
-from doublons import review_groups
+from doublons import recommended, review_groups
 
 
 SHEET_DIRECTORY = REVIEW / "doublons"
@@ -18,6 +18,11 @@ THUMBNAIL_LIMIT = 400
 CELL_WIDTH = 470
 CELL_HEIGHT = 540
 PADDING = 24
+try:
+    FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
+    TITLE_FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 19)
+except OSError:
+    FONT = TITLE_FONT = ImageFont.load_default()
 
 
 def contact_sheet(number, group, root):
@@ -25,12 +30,11 @@ def contact_sheet(number, group, root):
     rows = (len(group) + columns - 1) // columns
     sheet = Image.new("RGB", (columns * CELL_WIDTH + PADDING * 2, rows * CELL_HEIGHT + PADDING * 2), "white")
     draw = ImageDraw.Draw(sheet)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
-    title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 19)
+    font, title_font = FONT, TITLE_FONT
     for index, member in enumerate(group):
         column, row = index % columns, index // columns
         left, top = PADDING + column * CELL_WIDTH, PADDING + row * CELL_HEIGHT
-        is_recommended = index == 0 and not member.derivative
+        is_recommended = member is recommended(group)
         draw.rectangle((left, top, left + CELL_WIDTH - 12, top + CELL_HEIGHT - 12), outline="#176b45" if is_recommended else "#b8b8b8", width=4 if is_recommended else 1)
         label = "SOURCE RECOMMANDÉE" if is_recommended else ("AUCUNE RECOMMANDATION" if index == 0 else "")
         if label:
@@ -64,10 +68,10 @@ def write_index(groups, root):
         records.append({
             "number": number,
             "sheet": sheet_path.name,
-            "recommended": group[0].path.as_posix() if not group[0].derivative else None,
+            "recommended": recommended(group).path.as_posix() if recommended(group) else None,
             "members": [member.path.as_posix() for member in group],
         })
-    data = json.dumps(records, ensure_ascii=False).replace("</", "<\\/")
+    data = json.dumps(records, ensure_ascii=False).replace("<", "\\u003c").replace("</", "<\\/")
     INDEX_PATH.write_text(PAGE.replace("__GROUPS__", data), encoding="utf-8")
     return INDEX_PATH
 
@@ -84,7 +88,8 @@ body{font:16px system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 
 <script>
 const groups = __GROUPS__;
 const key = "guenola-doublons-decisions-v1";
-let choices = JSON.parse(localStorage.getItem(key) || "{}");
+let choices;
+try { choices = JSON.parse(localStorage.getItem(key) || "{}"); } catch { choices = {}; }
 const escapeText = value => String(value).replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[character]));
 const main = document.querySelector("main");
 for (const group of groups) {
@@ -93,7 +98,8 @@ for (const group of groups) {
   const options = group.members.map((member, index) => `<option value="${escapeText(member)}" ${member === group.recommended ? "selected" : ""}>${index + 1}. ${escapeText(member)}</option>`).join("");
   article.innerHTML = `<h2>Groupe ${group.number}</h2><img src="${escapeText(group.sheet)}" alt="Planche du groupe ${group.number}">${recommended}<fieldset aria-label="Décision du groupe ${group.number}"><label><input type="radio" name="g${group.number}" value="recommendation" ${group.recommended ? "" : "disabled"}> garder la recommandation</label><label><input type="radio" name="g${group.number}" value="other"> garder une autre version <select aria-label="Version à garder">${options}</select></label><label><input type="radio" name="g${group.number}" value="distincts"> ce ne sont pas des doublons</label></fieldset>`;
   main.append(article);
-  const state = choices[group.number];
+  const memberKey = JSON.stringify([...group.members].sort());
+  const state = choices[memberKey];
   if (state) {
     const radio = article.querySelector(`input[value="${state.choice}"]`);
     if (radio) radio.checked = true;
@@ -101,27 +107,31 @@ for (const group of groups) {
   }
   article.addEventListener("change", () => {
     const selected = article.querySelector("input:checked");
-    choices[group.number] = {choice: selected ? selected.value : "", kept: article.querySelector("select").value};
+    choices[memberKey] = {choice: selected ? selected.value : "", kept: article.querySelector("select").value};
     localStorage.setItem(key, JSON.stringify(choices));
   });
 }
 document.querySelector("#export").addEventListener("click", () => {
   const result = ["groups:"];
+  let exported = 0;
   for (const group of groups) {
-    const state = choices[group.number];
+    const memberKey = JSON.stringify([...group.members].sort());
+    const state = choices[memberKey];
     if (!state || !state.choice) continue;
-    result.push(`  - number: ${group.number}`);
+    result.push(`  - members: [${group.members.map(member => JSON.stringify(member).replace(/[\u2028\u2029]/g, character => character === "\u2028" ? "\\u2028" : "\\u2029")).join(", ")}]`);
     if (state.choice === "distincts") result.push("    distincts: true");
     else {
       const kept = state.choice === "recommendation" ? group.recommended : state.kept;
-      if (!kept) continue;
+      if (!kept || !group.members.includes(kept)) { document.querySelector("#status").textContent = "Version choisie invalide. Vérifiez le groupe."; continue; }
       result.push(`    kept: ${JSON.stringify(kept)}`);
       result.push("    discarded:");
       for (const member of group.members.filter(member => member !== kept)) result.push(`      - ${JSON.stringify(member)}`);
     }
+    exported++;
   }
+  if (!exported) { document.querySelector("#status").textContent = "Aucun choix à exporter."; return; }
   const blob = new Blob([result.join("\n") + "\n"], {type:"text/yaml;charset=utf-8"});
-  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "doublons.yaml"; link.click(); URL.revokeObjectURL(link.href);
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "doublons.yaml"; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   document.querySelector("#status").textContent = "Fichier téléchargé. Placez-le dans catalogue/doublons.yaml.";
 });
 </script></html>'''
