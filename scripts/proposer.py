@@ -4,12 +4,12 @@ import argparse
 import re
 from pathlib import Path
 
-from calibration import OVERLAP_LIMIT, calibrate, compare_sizes, detect_sheet, mask_sheet, overlap_share
+from calibration import OVERLAP_LIMIT, calibrate, compare_sizes, detect_sheet, load_layout, mask_sheet, overlap_share, paper_card_warning
 from commun import (
     ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
     pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
 )
-from correction import black_point_proposal, decode, paper_surface, painted_zone, reliable_sides
+from correction import black_point_proposal, decode, linear_level, paper_surface, painted_zone, reliable_sides
 from geometrie import FULL_WINDOW, rectify, sheet_size
 
 
@@ -151,17 +151,20 @@ def write_preview(pixels, corners, name, reference=None, zone=None, estimate=Non
     return destination
 
 
-def analysis(settings, original, catalogue):
+def analysis(settings, original, catalogue, contaminated=False):
     """Compute the values that depend on the pixels: black point and painted zone.
 
     The paper is estimated on the whole straightened sheet. Return a dictionary of
-    settings values, the paper estimate (or None) and the sheet.
+    settings values, the paper estimate (or None) and the sheet. An oil painting with a
+    calibration gets no black point: the grey card gives the colour, and a black point
+    would shift the card. A crop that contains the calibration sheet (`contaminated`) gives
+    no paper estimate, since the white paper of the sheet would pass for the paper of the work.
     """
     corners = np.array(settings["crop"], dtype=np.float32)
     sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
     if settings["technique"] == "huile":
-        return {"black_point": black_point_proposal(sheet, catalogue["black_limit"])}, None, sheet
-    if settings["white_reference"]["mode"] != "papier" or (settings["flat_field"] or {}).get("region"):
+        return ({} if settings.get("calibration") else {"black_point": black_point_proposal(sheet, catalogue["black_limit"])}), None, sheet
+    if contaminated or settings["white_reference"]["mode"] != "papier" or (settings["flat_field"] or {}).get("region"):
         # Without a reliable paper estimate, or with a region that the artist set, the painted zone stays as set.
         return {"painted_zone": settings["painted_zone"]}, None, sheet
     estimate = paper_surface(decode(sheet), 2)
@@ -171,22 +174,23 @@ def analysis(settings, original, catalogue):
 
 
 class Options:
-    """Choices about the calibration sheet, from the command line."""
+    """Choices about the calibration sheet, from the command line.
 
-    def __init__(self, sheet="auto", card=None, exposure=None):
-        self.sheet, self.card, self.exposure = sheet, card, exposure
+    The depth is the distance in millimetres from the sheet to the front face of the work. None keeps
+    the value of an existing entry, and means 0 for a new entry.
+    """
+
+    def __init__(self, sheet="auto", card=None, exposure=None, depth=None):
+        self.sheet, self.card, self.exposure, self.depth = sheet, card, exposure, depth
 
 
-def find_sheet(original, oil, options):
-    """Return the calibration sheet of an oil painting photograph, or None when it has none.
+def find_sheet(original, options):
+    """Return the calibration sheet of a photograph, or None when it has none.
 
-    Raise a ValueError when markers exist but too few, or when the sheet is required and missing.
+    Every technique can have a sheet. Raise a ValueError when markers exist but too few, or when
+    the sheet is required and missing.
     """
     if options.sheet == "never":
-        return None
-    if not oil:
-        if options.sheet == "required":
-            raise ValueError("La feuille de calibration s’applique aux huiles.")
         return None
     try:
         sheet = detect_sheet(original)
@@ -208,14 +212,15 @@ def propose(relative, technique, series, title, root, catalogue, options=None):
     options = options or Options()
     path = source_path(root, relative)
     original = load_source(path)
-    pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
+    pixels = thumbnail(path, ANALYSIS_SIZE, original).numpy()
     height, width = pixels.shape[:2]
     oil = technique == "huile"
-    marked = find_sheet(original, oil, options)
+    marked = find_sheet(original, options)
     outline = to_analysis(marked.outline, original, pixels) if marked else None
     corners, found = detect_crop(pixels, outline)
     if marked and found and overlap_share(corners, outline) > OVERLAP_LIMIT:
         corners, found = np.array(rectangle(width, height)), False
+    contaminated = bool(marked) and overlap_share(corners, outline) > OVERLAP_LIMIT
     notes = ["Vérifier le cadrage proposé sur la photographie." if found else
              ("Aucun contour net de l’œuvre à côté de la feuille. Réglez crop sur les quatre coins de l’œuvre, sans la feuille."
               if marked else "Aucun contour net avec un fond uni. Le cadrage conserve toute la source.")]
@@ -235,23 +240,36 @@ def propose(relative, technique, series, title, root, catalogue, options=None):
     warnings = []
     if marked:
         block, warnings = calibrate(original, marked, np.array(crop, dtype=np.float64) if found else None, catalogue,
-                                    bool(options.exposure), options.card)
+                                    bool(options.exposure), options.card, depth=options.depth or 0.0, oil=oil)
         settings["calibration"] = block
-        settings["white_reference"] = {"mode": "aucune", "strength": 1}
-        notes.append(f"Étalonnage avec la feuille « {block['disposition'] } » et la carte « {block['carte']} » : "
-                     "gains, échelle et taille viennent de la photographie.")
+        if oil:
+            settings["white_reference"] = {"mode": "aucune", "strength": 1}
+            notes.append(f"Étalonnage avec la feuille « {block['disposition'] } » et la carte « {block['carte']} » : "
+                         "gains, échelle et taille viennent de la photographie.")
+        else:
+            notes.append(f"Feuille « {block['disposition'] } » détectée : elle donne l’échelle et la taille. "
+                         "La couleur du papier suit la cible du catalogue ; la carte grise sert de contrôle.")
         measured = block["taille_mesuree_cm"]
         if measured and size:
-            difference = compare_sizes(measured, size)
+            difference = compare_sizes(measured, size, (block["incertitude_taille_pourcent"] or 0) / 100)
             if difference:
                 warnings.append(difference + " Le nom du fichier garde la priorité dans size_cm.")
         elif measured:
             size = measured
-        notes.extend(f"Attention : {warning}" for warning in warnings)
     elif oil:
         notes.append("Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.")
-    values, estimate, sheet = analysis(settings, original, catalogue)
+    values, estimate, sheet = analysis(settings, original, catalogue, contaminated)
     settings.update(values)
+    if marked and not oil:
+        if contaminated:
+            warnings.append("La feuille de calibration est dans le cadrage : le papier n’est pas estimé. Réglez crop sur les quatre coins du papier, puis lancez --mettre-a-jour.")
+        elif estimate is not None and not estimate["clipped"]:
+            target = np.array([linear_level(value) for value in catalogue["paper_target"]])
+            warning = paper_card_warning(estimate["colour"], settings["calibration"]["couleur_carte"], target)
+            if warning:
+                warnings.append(warning)
+    if marked:
+        notes.extend(f"Attention : {warning}" for warning in warnings)
     if not oil and settings["white_reference"]["mode"] == "aucune":
         notes.append("Les bords ne donnent pas assez de papier. Aucune correction du papier.")
     if size:
@@ -263,31 +281,42 @@ def refresh(settings_path, root, catalogue, options=None):
     """Update source_sha256 and the values computed from the pixels of an existing entry.
 
     An entry with a calibration measures the sheet again: gains, scale, outline and measured size.
+    The depth of the entry (`profondeur_millimetres`) stays, unless the command line gives another.
     """
     options = options or Options()
     settings = load_settings(settings_path)
     path = source_path(root, settings["source"])
     settings["source_sha256"] = source_digest(path)
     original = load_source(path)
-    values, estimate, sheet = analysis(settings, original, catalogue)
+    calibration = settings["calibration"]
+    contaminated = bool(calibration) and overlap_share(settings["crop"], calibration["feuille"]) > OVERLAP_LIMIT
+    values, estimate, sheet = analysis(settings, original, catalogue, contaminated)
     for key in ("painted_zone", "black_point"):
         if key in values:
             settings[key] = values[key]
     if "white_reference" in values:
         print(f"{settings_path.stem} : les bords ne donnent pas assez de papier. Vérifiez white_reference et flat_field.")
-    pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
+    pixels = thumbnail(path, ANALYSIS_SIZE, original).numpy()
     outline = None
-    if settings["calibration"]:
+    if calibration:
         marked = detect_sheet(original)
         if marked is None:
             raise ValueError(f"{settings_path} : aucun marqueur de la feuille de calibration dans la photographie.")
-        exposure = settings["calibration"]["exposition"] if options.exposure is None else options.exposure
-        crop = None if overlap_share(settings["crop"], marked.outline) > OVERLAP_LIMIT else np.array(settings["crop"], dtype=np.float64)
-        settings["calibration"], warnings = calibrate(original, marked, crop, catalogue, exposure, options.card)
-        if settings["size_cm"] and settings["calibration"]["taille_mesuree_cm"]:
-            difference = compare_sizes(settings["calibration"]["taille_mesuree_cm"], settings["size_cm"])
+        oil = settings["technique"] == "huile"
+        exposure = calibration["exposition"] if options.exposure is None else options.exposure
+        depth = calibration.get("profondeur_millimetres") or 0.0 if options.depth is None else options.depth
+        crop = None if contaminated else np.array(settings["crop"], dtype=np.float64)
+        settings["calibration"], warnings = calibrate(original, marked, crop, catalogue, exposure, options.card, depth=depth, oil=oil)
+        block = settings["calibration"]
+        if settings["size_cm"] and block["taille_mesuree_cm"]:
+            difference = compare_sizes(block["taille_mesuree_cm"], settings["size_cm"], (block["incertitude_taille_pourcent"] or 0) / 100)
             if difference:
                 warnings.append(difference)
+        if not oil and estimate is not None and not estimate["clipped"]:
+            target = np.array([linear_level(value) for value in catalogue["paper_target"]])
+            warning = paper_card_warning(estimate["colour"], block["couleur_carte"], target)
+            if warning:
+                warnings.append(warning)
         for warning in warnings:
             print(f"{settings_path.stem} : attention : {warning}")
         outline = to_analysis(marked.outline, original, pixels)
@@ -309,16 +338,21 @@ def main():
     parser.add_argument("--titre")
     parser.add_argument("--mettre-a-jour", nargs="+", metavar="YAML",
                         help="Recalcule source_sha256 de fichiers existants, painted_zone (aquarelles et sanguines en mode papier), "
-                             "black_point (huiles) et calibration (huiles photographiées avec la feuille).")
+                             "black_point (huiles sans feuille) et calibration (œuvres photographiées avec la feuille).")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--feuille", action="store_true", help="Exige la feuille de calibration dans la photographie (huiles).")
+    group.add_argument("--feuille", action="store_true", help="Exige la feuille de calibration dans la photographie.")
     group.add_argument("--sans-feuille", action="store_true", help="Ignore la feuille de calibration, même si elle est visible.")
-    parser.add_argument("--carte", help="Nom de la carte grise posée sur la feuille, si la détection se trompe.")
+    parser.add_argument("--carte", choices=sorted(load_layout()["cards"]),
+                        help="Nom de la carte grise posée sur la feuille, si la détection se trompe.")
     parser.add_argument("--exposition", action=argparse.BooleanOptionalAction, default=None,
-                        help="Fixe aussi l’exposition : la carte grise prend le niveau card_level du catalogue.")
+                        help="Fixe aussi l’exposition (huiles) : la carte grise prend le niveau card_level du catalogue. "
+                             "Exige une carte grise à 18 %%.")
+    parser.add_argument("--profondeur", type=float, metavar="MILLIMETRES",
+                        help="Distance de la feuille à la face avant de l’œuvre, en millimètres (positive si la face avant est plus près "
+                             "de l’appareil que la feuille). Corrige la taille mesurée. Sans cette option, une entrée existante garde sa valeur.")
     arguments = parser.parse_args()
     options = Options("required" if arguments.feuille else "never" if arguments.sans_feuille else "auto",
-                      arguments.carte, arguments.exposition)
+                      arguments.carte, arguments.exposition, arguments.profondeur)
     try:
         root, catalogue = source_root(), load_catalogue()
         if arguments.mettre_a_jour:

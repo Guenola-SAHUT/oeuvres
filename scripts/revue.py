@@ -7,7 +7,7 @@ the source and three variants of the white balance, so that the artist can choos
 from PIL import Image, ImageDraw, ImageFont
 
 from calibration import describe
-from commun import REVIEW, catalogue_files, load_catalogue, load_source, np, pyvips, selection_parser, source_root, thumbnail
+from commun import REVIEW, catalogue_files, load_catalogue, np, pyvips, selection_parser, source_root, source_size, thumbnail
 from generer import correct, prepare
 
 
@@ -55,8 +55,7 @@ def source_cell(prepared):
     calibration = prepared.settings["calibration"]
     if calibration:
         image = Image.fromarray(np.ascontiguousarray(pixels))
-        original = load_source(prepared.source)
-        factor = np.array([image.width / original.width, image.height / original.height])
+        factor = np.array([image.width, image.height]) / source_size(prepared.source)
         drawing = ImageDraw.Draw(image)
         for points, colour in ((calibration["feuille"], "#ff8c00"), (prepared.settings["crop"], "#00c800")):
             outline = [tuple(point) for point in (np.array(points, dtype=float) * factor).tolist()]
@@ -70,7 +69,7 @@ def panels(path, root, catalogue):
     prepared = prepare(path, root, catalogue)
     settings = prepared.settings
     result = [("Source", source_cell(prepared), "")]
-    if settings["calibration"]:
+    if settings["calibration"] and settings["technique"] == "huile":
         pixels, report = correct(prepared, catalogue)
         detail = "\n".join(describe(settings["calibration"]))
         if settings["black_point"]:
@@ -104,6 +103,8 @@ def panels(path, root, catalogue):
                           + f" (écart {np.ptp(probe, axis=0).max():.0f}, {len(probe)} coins)")
             else:
                 detail = "papier non mesuré (coins peints)"
+        if settings["calibration"]:
+            detail += ("\n" if detail else "") + describe(settings["calibration"])[-1]
         if report["warnings"]:
             print(f"{path.stem}: " + " ".join(report["warnings"]))
             detail += " !"

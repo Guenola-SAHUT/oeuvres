@@ -177,7 +177,8 @@ class Page:
         width, height = number(self.width * POINTS_PER_MILLIMETRE), number(self.height * POINTS_PER_MILLIMETRE)
         fonts = "/Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >>"
         objects = [
-            b"<< /Type /Catalog /Pages 2 0 R >>",
+            # PrintScaling None asks the viewer to print at 100 %. The calibration sheet must keep its size on paper.
+            b"<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>",
             b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents 4 0 R /Resources << {fonts} >> >>".encode(),
             b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",

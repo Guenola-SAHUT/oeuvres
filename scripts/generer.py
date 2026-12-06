@@ -13,7 +13,7 @@ from commun import (
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
-from calibration import OVERLAP_LIMIT, SIZE_DIFFERENCE, overlap_share
+from calibration import OVERLAP_LIMIT, compare_sizes, load_layout, measure_work, overlap_share, paper_card_warning, white_balance_gains
 from correction import LUMINANCE, decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
 from geometrie import FULL_WINDOW, rectify, sheet_size
 from metadonnees import write_metadata
@@ -23,20 +23,28 @@ from metadonnees import write_metadata
 class Prepared:
     """A work after the geometry step and before the colour correction.
 
-    The pixels are the output window. The sheet is the whole straightened sheet at the
-    analysis size, or None when the work needs no paper estimate. The estimate of the
-    paper uses the sheet, so that it does not depend on the window.
+    The pixels are the output window, as 8-bit sRGB. An oil painting with a calibration has no
+    8-bit pixels: it has `linear` instead, the output window in linear light as float32 values
+    that the conversion to sRGB did not clip, so that the gains of the grey card act on the true
+    colours. The sheet is the whole straightened sheet at the analysis size, or None when the work
+    needs no paper estimate. The estimate of the paper uses the sheet, so that it does not depend on the window.
     """
     path: Path
     settings: dict
     source: Path
-    pixels: np.ndarray
+    pixels: np.ndarray | None
+    linear: np.ndarray | None
     sheet: np.ndarray | None
     window: tuple
     margin_pixels: float
     reference: np.ndarray | None
     passthrough: bool
     warnings: list = field(default_factory=list)
+
+
+def is_card_calibrated(settings):
+    """Tell whether the grey card of the calibration sheet gives the colour of the work (oil paintings only)."""
+    return bool(settings["calibration"]) and settings["technique"] == "huile"
 
 
 def painted_window(settings, corners, catalogue):
@@ -59,8 +67,13 @@ def painted_window(settings, corners, catalogue):
     return window, margin, warnings
 
 
-def check_calibration_geometry(settings_path, settings, corners):
-    """Stop when the crop contains the calibration sheet. Return a warning when the sizes disagree."""
+def check_calibration_geometry(settings_path, settings, corners, image_size):
+    """Stop when the crop contains the calibration sheet. Measure the crop again and return the warnings.
+
+    The size comes from the sheet corners and the current crop on every run, so that a change of
+    `crop` never leaves an old measure. A warning says when the size differs from `size_cm` by more
+    than 3 % or twice the uncertainty of the measure.
+    """
     calibration = settings["calibration"]
     if not calibration:
         return []
@@ -68,14 +81,12 @@ def check_calibration_geometry(settings_path, settings, corners):
     if share > OVERLAP_LIMIT:
         raise ValueError(f"{settings_path} : le cadrage contient la feuille de calibration ({share:.0%} du cadrage). "
                          "Réglez crop sur les coins de l’œuvre, sans la feuille.")
-    measured, declared = calibration["taille_mesuree_cm"], settings["size_cm"]
-    if measured and declared:
-        declared = oriented_size(declared, *measured)
-        difference = max(abs(value / reference - 1) for value, reference in zip(measured, declared))
-        if difference > SIZE_DIFFERENCE:
-            return [f"La taille mesurée avec la feuille ({measured[0]:.1f} × {measured[1]:.1f} cm) diffère de {difference:.1%} "
-                    f"de size_cm ({declared[0]:g} × {declared[1]:g} cm). Vérifiez le cadrage et la feuille."]
-    return []
+    measured, uncertainty, warnings = measure_work(calibration, load_layout(), corners, image_size)
+    if measured and settings["size_cm"]:
+        difference = compare_sizes(measured, settings["size_cm"], uncertainty)
+        if difference:
+            warnings.append(difference + " Vérifiez le cadrage et la feuille.")
+    return warnings
 
 
 def reference_colour(image, reference):
@@ -92,7 +103,7 @@ def reference_colour(image, reference):
 def is_identity(settings, window):
     reference = settings["white_reference"]
     flat = settings["flat_field"]
-    colour_free = not settings["calibration"] and (reference["mode"] == "aucune" or (
+    colour_free = not is_card_calibrated(settings) and (reference["mode"] == "aucune" or (
         reference["mode"] == "variante" and reference["variante"] == "aucune" and not reference.get("gains")))
     return (colour_free and not (flat and flat["strength"] > 0) and settings["black_point"] == 0
             and settings["white_point"] == 255 and not settings["rotation"] and window == FULL_WINDOW)
@@ -121,19 +132,23 @@ def prepare(settings_path, root, catalogue):
     original = load_source(source)
     corners = crop_corners(settings["crop"], original.width, original.height)
     window, margin, warnings = painted_window(settings, corners, catalogue)
-    warnings.extend(check_calibration_geometry(settings_path, settings, corners))
+    warnings.extend(check_calibration_geometry(settings_path, settings, corners, (original.width, original.height)))
     reference = settings["white_reference"]
     colour = reference_colour(original, reference) if reference["mode"] == "zone" else None
     header = original if source.suffix.lower() in HEIF_SUFFIXES else pyvips.Image.new_from_file(source)
     passthrough = can_pass_through(source, header, settings, window, limit)
-    if window == FULL_WINDOW and settings["crop"] == rectangle(original.width, original.height):
-        pixels = thumbnail(source, limit).numpy()
+    pixels = linear = None
+    if is_card_calibrated(settings):
+        linear = rectify(original, corners, window, limit, linear=True)
+    elif window == FULL_WINDOW and settings["crop"] == rectangle(original.width, original.height):
+        pixels = thumbnail(source, limit, original).numpy()
     else:
         pixels = rectify(original, corners, window, limit)
     rotation = settings["rotation"]
     if rotation:
-        pixels = np.ascontiguousarray(np.rot90(pixels, -rotation // 90))
-    height, width = pixels.shape[:2]
+        turn = lambda array: np.ascontiguousarray(np.rot90(array, -rotation // 90))
+        pixels, linear = (turn(pixels) if pixels is not None else None), (turn(linear) if linear is not None else None)
+    height, width = (pixels if pixels is not None else linear).shape[:2]
     size = settings["size_cm"]
     if size is not None and oriented_size(size, width, height) != list(size):
         raise ValueError(f"{settings_path} : size_cm est dans l’ordre inverse de l’image ({width} × {height} pixels). "
@@ -141,7 +156,7 @@ def prepare(settings_path, root, catalogue):
     sheet = None
     if reference["mode"] in ("papier", "zone") and not is_identity(settings, window):
         sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
-    return Prepared(settings_path, settings, source, pixels, sheet, window, margin, colour, passthrough, warnings)
+    return Prepared(settings_path, settings, source, pixels, linear, sheet, window, margin, colour, passthrough, warnings)
 
 
 def correct(prepared, catalogue, variant=None, black_point=True):
@@ -155,16 +170,24 @@ def correct(prepared, catalogue, variant=None, black_point=True):
     black = settings["black_point"] if black_point else 0
     if is_identity(settings, prepared.window) and variant in (None, "aucune") and black == settings["black_point"]:
         return prepared.pixels, report
-    linear = levels(decode(prepared.pixels), black, settings["white_point"], catalogue["black_floor"])
+    source = prepared.linear if prepared.linear is not None else decode(prepared.pixels)
+    linear = levels(source, black, settings["white_point"], catalogue["black_floor"])
     reference = settings["white_reference"]
     mode, strength = reference["mode"], reference["strength"]
     flat = settings["flat_field"] or {"strength": 0, "degree": 2, "region": None}
     limit = catalogue["gain_limit"]
     gain = np.ones(3, dtype=np.float32)
     calibration = settings["calibration"]
-    if calibration:
-        # The grey card of the sheet gives the gains. They replace the guess of the variants.
-        gain = np.array(calibration["gains"], dtype=np.float32)
+    if is_card_calibrated(settings):
+        # The grey card of the sheet gives the gains. They replace the guess of the variants. The
+        # gains come from the card colour after the black point and the white point, since the
+        # levels act on the card as on every pixel of the work.
+        if calibration.get("couleur_carte"):
+            card = levels(np.array(calibration["couleur_carte"], dtype=np.float32), black, settings["white_point"], catalogue["black_floor"])
+            level = linear_level(catalogue["card_level"]) if calibration["exposition"] else None
+            gain = white_balance_gains(card, level).astype(np.float32)
+        else:
+            gain = np.array(calibration["gains"], dtype=np.float32)
         report["calibration"] = calibration["carte"]
         if gain.max() > limit:
             report["warnings"].append(f"Gain {gain.max():.2f} supérieur à {limit} : photographie sous-exposée, bruit amplifié.")
@@ -179,6 +202,17 @@ def correct(prepared, catalogue, variant=None, black_point=True):
             gain = np.ascontiguousarray(np.rot90(gain, -settings["rotation"] // 90))
         report["warnings"].extend(details.pop("warnings"))
         report.update(details)
+        if calibration and calibration.get("couleur_carte"):
+            # The sheet is in the frame of a watercolour or a sanguine. The paper target stays the
+            # correction. The grey card only checks it: it must agree with the paper.
+            estimate = details.get("estimate")
+            paper = prepared.reference if prepared.reference is not None else (
+                estimate["colour"] if estimate is not None and not estimate["clipped"] else None)
+            if paper is not None:
+                warning = paper_card_warning(paper, calibration["couleur_carte"], target)
+                if warning:
+                    report["warnings"].append(warning)
+            report["calibration"] = calibration["carte"]
     elif mode == "variante" or variant is not None:
         name = variant or reference["variante"]
         if variant is None and reference.get("gains"):
@@ -189,11 +223,12 @@ def correct(prepared, catalogue, variant=None, black_point=True):
     linear = linear * gain
     peak = float(np.max(gain))
     # A pixel that the photograph already clipped to white stays white. Only the other pixels count.
-    over = (linear > 1).any(axis=2) & (prepared.pixels.max(axis=2) < 252)
+    unclipped = prepared.pixels.max(axis=2) < 252 if prepared.pixels is not None else source.max(axis=2) < linear_level(252)
+    over = (linear > 1).any(axis=2) & unclipped
     report["clipped"] = float(over.mean())
     if report["clipped"] > 0.005:
         report["warnings"].append(f"{report['clipped']:.1%} des pixels dépassent le blanc après le gain et sont adoucis dans les hautes lumières.")
-    if peak > 1:
+    if peak > 1 or (prepared.linear is not None and float(linear.max()) > 1):
         linear = roll_off(linear, catalogue["highlight_knee"])
     if mode in ("papier", "zone") and strength >= 0.999:
         # Pixels that the photograph clipped to white carry no colour. They are paper highlights

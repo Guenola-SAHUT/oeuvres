@@ -2,7 +2,7 @@
 
 import math
 
-from commun import cv2, np, pyvips, to_srgb
+from commun import cv2, np, pyvips, to_linear, to_srgb
 
 
 FULL_WINDOW = (0.0, 0.0, 1.0, 1.0)
@@ -34,8 +34,13 @@ def output_size(corners, window, limit):
     return max(2, round(width * scale)), max(2, round(height * scale))
 
 
-def rectify(image, corners, window, limit):
+def rectify(image, corners, window, limit, linear=False):
     """Return the window of the quadrilateral as an sRGB array of at most limit pixels.
+
+    With `linear`, return instead a float32 array in linear light with the primaries of sRGB, not
+    clipped, and resample in linear light. The colour correction of a calibrated work uses it, so that
+    the gains act on the true colours before the final encoding. Without `linear`, the output is the
+    8-bit sRGB array that the other corrections read.
 
     The window holds the fractions [left, top, right, bottom] of the quadrilateral.
     The image is resampled once. For a source much larger than the output, an integer
@@ -45,7 +50,8 @@ def rectify(image, corners, window, limit):
     (sigma of 0.5 times the square root of the squared ratio minus one).
     """
     width, height = output_size(corners, window, limit)
-    left, top, right, bottom = window
+    # Plain floats: a numpy scalar times a libvips image gives an array of objects, not an image.
+    left, top, right, bottom = (float(value) for value in window)
     scale = min(width / (sheet_size(corners)[0] * (right - left)), height / (sheet_size(corners)[1] * (bottom - top)))
     if is_axis_aligned(corners, scale):
         x0, x1 = (int(round(value)) for value in ((corners[0][0] + corners[3][0]) / 2, (corners[1][0] + corners[2][0]) / 2))
@@ -54,7 +60,7 @@ def rectify(image, corners, window, limit):
         box = [x0 + round(left * (sheet_width - 1)), y0 + round(top * (sheet_height - 1)),
                x0 + round(right * (sheet_width - 1)), y0 + round(bottom * (sheet_height - 1))]
         region = image.crop(box[0], box[1], box[2] - box[0] + 1, box[3] - box[1] + 1)
-        region = to_srgb(region)
+        region = to_linear(region) if linear else to_srgb(region)
         if (region.width, region.height) != (width, height):
             region = region.thumbnail_image(width, height=height, size="force", no_rotate=True)
         return region.numpy()
@@ -67,12 +73,14 @@ def rectify(image, corners, window, limit):
     x0, y0 = max(0, x0), max(0, y0)
     x1, y1 = min(image.width - 1, x1), min(image.height - 1, y1)
     region = image.crop(int(x0), int(y0), int(x1 - x0 + 1), int(y1 - y0 + 1))
+    if linear:
+        region = to_linear(region)
     sheet_width, sheet_height = sheet_size(corners)
     ratio = min(sheet_width / (width / (right - left)), sheet_height / (height / (bottom - top)))
     reduction = max(1, math.floor(ratio))
     if reduction > 1:
         region = region.shrink(reduction, reduction)
-    region = to_srgb(region).copy_memory()
+    region = (region if linear else to_srgb(region)).copy_memory()
     remaining = ratio / reduction
     if remaining > 1.05:
         region = region.gaussblur(0.5 * math.sqrt(remaining ** 2 - 1), min_ampl=0.1).copy_memory()

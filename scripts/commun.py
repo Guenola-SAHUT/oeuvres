@@ -35,6 +35,7 @@ LARGE_TIFF = 150_000_000
 DECODED_LIMIT = 1_500_000_000
 STREAMED_SUFFIXES = {".jpg", ".jpeg", ".png"}
 HEIF_SUFFIXES = {".heic", ".heif"}
+EXIF_IFD, FOCAL_35MM_TAG, FOCAL_FIELD = 0x8769, 0xA405, "focale-35mm"
 LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png", ".bmp", ".jp2"}
 LARGE_SOURCE = 200_000_000
 DIGEST_EDGE = 8 * 1024 * 1024
@@ -51,8 +52,13 @@ KEYS = (
     "rotation", "notes",
 )
 OPTIONAL_KEYS = {"painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
-CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "exposition", "echelle_millimetres_par_pixel", "feuille",
-                    "taille_mesuree_cm"}
+CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "couleur_carte", "exposition", "echelle_millimetres_par_pixel",
+                    "feuille", "marqueurs", "focale_pixels", "bruit_pixels", "profondeur_millimetres", "taille_mesuree_cm",
+                    "incertitude_taille_pourcent"}
+DEPTH_RANGE = (-200.0, 500.0)
+# Primaries of sRGB and the white point D65. The matrix maps XYZ (scale 100) to linear sRGB.
+SRGB_PRIMARIES = ((0.64, 0.33), (0.30, 0.60), (0.15, 0.06))
+D65 = (0.3127, 0.3290)
 CATALOGUE_KEYS = {
     "paper_target": "Target colour of the paper, three values from 0 to 255.",
     "paper_margin": "Margin around the painted zone, as a fraction of its long side.",
@@ -181,12 +187,14 @@ def load_catalogue():
 
 
 def check_calibration(calibration, where, oil, mode):
-    """Check the `calibration` block of a settings file. It replaces the white balance variant of an oil painting."""
+    """Check the `calibration` block of a settings file.
+
+    For an oil painting, it replaces the white balance variant (the grey card gives the gains). For a
+    watercolour or a sanguine, it gives the geometry and the size only: the paper keeps the colour correction.
+    """
     if not isinstance(calibration, dict):
         raise ValueError(f"{where} : calibration doit être un dictionnaire ou null.")
-    if not oil:
-        raise ValueError(f"{where} : la calibration avec la feuille s’applique aux huiles.")
-    if mode == "variante":
+    if oil and mode == "variante":
         raise ValueError(f"{where} : calibration remplace la variante. Mettez white_reference.mode à « aucune ».")
     check_keys(calibration, CALIBRATION_KEYS, f"{where} calibration")
     missing = [key for key in ("source", "disposition", "carte", "gains", "echelle_millimetres_par_pixel", "feuille") if key not in calibration]
@@ -202,17 +210,37 @@ def check_calibration(calibration, where, oil, mode):
         raise ValueError(f"{where} calibration.gains doit contenir trois gains.")
     for gain in gains:
         check_number(gain, f"{where} calibration.gains", 0.2, 8)
+    colour = calibration.setdefault("couleur_carte", None)
+    if colour is not None:
+        if not isinstance(colour, list) or len(colour) != 3:
+            raise ValueError(f"{where} calibration.couleur_carte doit contenir trois valeurs en lumière linéaire ou valoir null.")
+        for value in colour:
+            check_number(value, f"{where} calibration.couleur_carte", 0.0001, 4)
     check_number(calibration["echelle_millimetres_par_pixel"], f"{where} calibration.echelle_millimetres_par_pixel", 1e-6, 100)
     outline = calibration["feuille"]
     if (not isinstance(outline, list) or len(outline) != 4
             or any(not isinstance(point, list) or len(point) != 2 or not all(isinstance(value, (int, float)) for value in point) for point in outline)):
         raise ValueError(f"{where} calibration.feuille doit contenir les quatre coins de la feuille, en pixels de la source.")
+    markers = calibration.setdefault("marqueurs", None)
+    if markers is not None and (not isinstance(markers, list) or len(markers) < 3
+                                or any(isinstance(value, bool) or not isinstance(value, int) for value in markers)):
+        raise ValueError(f"{where} calibration.marqueurs doit lister au moins trois identifiants de marqueurs ou valoir null.")
+    focal = calibration.setdefault("focale_pixels", None)
+    if focal is not None:
+        check_number(focal, f"{where} calibration.focale_pixels", 100, 100000)
+    check_number(calibration.setdefault("bruit_pixels", 0.5), f"{where} calibration.bruit_pixels", 0.01, 50)
+    check_number(calibration.setdefault("profondeur_millimetres", 0.0), f"{where} calibration.profondeur_millimetres", *DEPTH_RANGE)
     calibration.setdefault("exposition", False)
     if not isinstance(calibration["exposition"], bool):
         raise ValueError(f"{where} calibration.exposition doit valoir true ou false.")
+    if calibration["exposition"] and not oil:
+        raise ValueError(f"{where} calibration.exposition s’applique aux huiles : le papier suit la cible du catalogue.")
     size = calibration.setdefault("taille_mesuree_cm", None)
     if size is not None and (not isinstance(size, list) or len(size) != 2 or any(isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0 for value in size)):
         raise ValueError(f"{where} calibration.taille_mesuree_cm doit contenir deux dimensions positives ou valoir null.")
+    uncertainty = calibration.setdefault("incertitude_taille_pourcent", None)
+    if uncertainty is not None:
+        check_number(uncertainty, f"{where} calibration.incertitude_taille_pourcent", 0, 100)
     return calibration
 
 
@@ -348,7 +376,25 @@ def load_heif(path):
     profile = picture.info.get("icc_profile")
     if profile:
         image.set_type(pyvips.GValue.blob_type, "icc-profile-data", profile)
+    focal = picture.getexif().get_ifd(EXIF_IFD).get(FOCAL_35MM_TAG)
+    if isinstance(focal, int) and focal > 0:
+        image.set_type(pyvips.GValue.gint_type, FOCAL_FIELD, focal)
     return image
+
+
+def focal_length_35mm(image):
+    """Return the focal length of the camera in millimetres, as for a 35 mm film, or None.
+
+    The EXIF tag FocalLengthIn35mmFilm gives it. A HEIC image carries it in the field that
+    `load_heif` sets. A JPEG or TIFF image carries it in the field that libvips reads from the EXIF block.
+    """
+    if image.get_typeof(FOCAL_FIELD):
+        return int(image.get(FOCAL_FIELD)) or None
+    name = "exif-ifd2-FocalLengthIn35mmFilm"
+    if image.get_typeof(name):
+        match = re.match(r"\s*(\d+)", str(image.get(name)))
+        return int(match.group(1)) or None if match else None
+    return None
 
 
 def load_source(path):
@@ -424,6 +470,16 @@ def load_contiguous_tiff(path, header):
     return image
 
 
+def chromaticity_matrix(primaries, white=D65):
+    """Return the matrix from linear RGB to XYZ for primaries and a white point given as xy."""
+    columns = np.array([[x / y, 1.0, (1 - x - y) / y] for x, y in primaries]).T
+    white_xyz = np.array([white[0] / white[1], 1.0, (1 - white[0] - white[1]) / white[1]])
+    return columns * np.linalg.solve(columns, white_xyz)
+
+
+SRGB_FROM_XYZ = np.linalg.inv(chromaticity_matrix(SRGB_PRIMARIES))
+
+
 def to_srgb(image, depth=8):
     """Convert to sRGB, with 8 or 16 bits per channel.
 
@@ -444,9 +500,37 @@ def to_srgb(image, depth=8):
     return image.cast("uchar")
 
 
-def thumbnail(path, limit):
+def source_size(path):
+    """Return the width and the height of a source after its orientation, from the header only."""
     if path.suffix.lower() in HEIF_SUFFIXES:
-        return to_srgb(load_heif(path).thumbnail_image(limit, size="down", no_rotate=True))
+        return tuple(pillow_heif.open_heif(path).size)
+    header = pyvips.Image.new_from_file(path)
+    width, height = header.width, header.height
+    orientation = header.get("orientation") if header.get_typeof("orientation") else 1
+    return (height, width) if orientation in (5, 6, 7, 8) else (width, height)
+
+
+def to_linear(image):
+    """Convert to linear light with the primaries of sRGB, as a float32 image that is not clipped.
+
+    A colour of a wide gamut (Display P3 on an iPhone) can leave the gamut of sRGB. It then has a
+    negative channel or a channel above 1. This function keeps these values, so that a later gain
+    acts on the true colour, and the final encoding clips once. An embedded profile is converted
+    with the relative colorimetric intent and black point compensation, as in `to_srgb`.
+    Without a profile, the values are sRGB.
+    """
+    if image.hasalpha():
+        image = image.flatten(background=[255, 255, 255])
+    if image.get_typeof("icc-profile-data"):
+        xyz = image.icc_import(embedded=True, intent="relative", black_point_compensation=True, pcs="xyz")
+        return xyz.recomb((SRGB_FROM_XYZ / 100).tolist()).cast("float")
+    return image.colourspace("scrgb").cast("float")
+
+
+def thumbnail(path, limit, decoded=None):
+    """Return a thumbnail as 8-bit sRGB. A HEIC source that the caller already decoded is not decoded again."""
+    if path.suffix.lower() in HEIF_SUFFIXES:
+        return to_srgb((decoded if decoded is not None else load_heif(path)).thumbnail_image(limit, size="down", no_rotate=True))
     if is_large_tiff(path):
         return to_srgb(load_source(path).thumbnail_image(limit, size="down", no_rotate=True))
     return to_srgb(pyvips.Image.thumbnail(path, limit, size="down", fail_on="error"))
