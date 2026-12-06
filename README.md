@@ -32,7 +32,7 @@ The correction removes what the camera or the light added. It does not change th
 2. **Haze.** `black_point` removes a veil of light that is the same in the three channels. It acts in linear light. The black point maps to the `black_floor` level of the catalogue settings. Below the black point, a linear toe maps the range from 0 to the black point onto the range from 0 to `black_floor`. No value is cut to zero and the order of the tones does not change. The toe compresses the shadows below the black point, so use a black point only for a real veil.
 3. **Colour, for watercolours and sanguines.** The generator estimates the paper, then maps it to the paper target colour of `catalogue/catalogue.yaml` with one gain per channel in linear light. A smooth roll-off compresses the highlights that the gain pushes above white. The review sheet warns when more than 0.5 % of the pixels exceed white. Pixels that the photograph already clipped to white take the chroma of the paper colour, since they carry no colour. This blend keeps the luminance of the pixel and never lowers a channel, so a ramp of neutral greys stays in order. The roll-off acts on the highest channel of a pixel and scales the other channels by the same ratio, so it does not change the hue. The generator warns when the gain exceeds `gain_limit`, which means an underexposed photograph.
 4. **Lighting, for watercolours and sanguines.** The generator estimates the paper on the whole straightened sheet, before the crop to the output window, so that the estimate does not depend on the window. The paper pixels lie in the border, close to the local maximum of the luminance, below the clipping level and above 70 % of the paper level of the border. Their ratios of red to green and of blue to green stay within 6 % (logarithmic) of the median ratios. The ratio test removes the pale strokes of a sanguine or a wash, which are as bright as the paper but have another colour. `flat_field` fits a polynomial surface to the luminance of the paper pixels only. The paper has one colour for the whole sheet: the median colour of the paper pixels at the reference lighting. The correction removes the variation of the luminance surface across the sheet. A multiplicative gain keeps the contrast of a stroke relative to the paper around it, so that pale strokes stay visible. The correction does not remove a colour cast that varies across the sheet (for example paper that is bluer on one side). The generator warns when the surface varies by more than 15 % across the sheet. If the paper covers fewer than three sides of the border, the generator makes no correction and says so. If most of the border is clipped to white, or the paper pixels cover less than 10 % of the border and at least 25 % of it is clipped, the generator applies a uniform gain that scales the luminance of the paper to that of the paper target. It does not correct the lighting and it warns.
-5. **Colour, for oil paintings.** An oil painting has no paper to measure. The white balance has three variants, which the review sheet shows side by side: `aucune` (unchanged), `douce` (half of the estimated correction) and `forte` (the whole estimated correction). The estimate is the geometric mean of two estimators: a white patch on the brightest near-neutral pixels and the shades of grey estimate with a norm of 6. The gain stays within a factor of 1.4. The artist chooses the variant.
+5. **Colour, for oil paintings.** An oil painting has no paper to measure. A photograph with a calibration sheet and a grey card gives exact gains: see [Calibration sheet and grey card](#calibration-sheet-and-grey-card). Without a sheet, the white balance has three variants, which the review sheet shows side by side: `aucune` (unchanged), `douce` (half of the estimated correction) and `forte` (the whole estimated correction). The estimate is the geometric mean of two estimators: a white patch on the brightest near-neutral pixels and the shades of grey estimate with a norm of 6. The gain stays within a factor of 1.4. The artist chooses the variant.
 6. **Presentation, for watercolours and sanguines.** See the `presentation` field below.
 7. **Encoding.** sRGB JPEG, quality 90, 4:4:4 chroma, with a compact sRGB profile, an EXIF copyright and XMP rights. No other metadata stays. When the pipeline is the identity and the source is a small untagged sRGB JPEG, the generator copies the file without encoding it again and writes the same metadata.
 
@@ -43,6 +43,82 @@ Limits:
 - The estimate of the light for an oil painting can mistake a painted colour for a colour cast. For a nearly monochrome subject (for example an orange hull) it is wrong. The artist compares the variants with the physical work.
 - A paper that the photograph clipped to white keeps no information about its lighting.
 - A sheet with paper on one side only (a narrow bottom strip) gives no reliable surface. Use the `zone` mode with a rectangle, and accept that an uneven lighting stays.
+
+## Calibration sheet and grey card
+
+A photograph of an oil painting has no neutral reference. The painter therefore photographs each work with a printed calibration sheet and a grey card next to it, in the same plane and in the same light. The pipeline then corrects the colour exactly and measures the real size of the work. The protocol of the painter is `calibration/LIRE-AVANT-LA-PHOTO.md` (French, one page, with a printable PDF).
+
+The sheet is trusted for geometry only: black ink on white paper, no colour patch. A home printer gives no neutral grey, and office paper has optical brighteners. The colour reference is a purchased grey card that lies in a marked zone of the sheet.
+
+### Print the sheets
+
+```sh
+uv run --locked python scripts/feuille_calibration.py
+uv run --locked python scripts/protocole.py
+```
+
+| File | Contents |
+| --- | --- |
+| `calibration/disposition.yaml` | The layout of both sheets (identifiers and positions of the markers, rulers, zone of the grey card, supported cards). The generator and the detector read this one file. Print the sheets again after a change. |
+| `calibration/feuille-a4.svg`, `calibration/feuille-a4.pdf` | A4 portrait. Four ArUco markers (dictionary 4x4_50, identifiers 0 to 3, 30 mm) with a white quiet zone, a ruler with millimetre ticks on the top and left edges, a segment labelled "Ce segment doit mesurer 100 mm" to check the print scale, and the zone "Posez ici la carte grise". The frame is 134 x 104 mm: it holds the Caruba Charte de Gris (130 x 100 mm). A dashed outline in the top left corner of the frame marks the place of the Calibrite ColorChecker Gray Balance Mini (109 x 63.5 mm). |
+| `calibration/feuille-bande.svg`, `calibration/feuille-bande.pdf` | A4 landscape page with two strips of 297 x 105 mm and a cut line, for small works. The page is 210 mm high, so two strips fit, not three. The markers have identifiers 4 to 7 (20 mm). The frame is 114 x 68 mm and holds the Calibrite card. The Caruba card does not fit. |
+| `calibration/LIRE-AVANT-LA-PHOTO.md`, `calibration/LIRE-AVANT-LA-PHOTO.pdf` | The protocol of the painter. `scripts/protocole.py` renders the PDF from the Markdown file and stops when the text does not fit on one page. |
+
+Print at 100 % (no "fit to page"). Measure the 100 mm segment with a ruler. A different length means that the printer scaled the page. The pipeline cannot detect the print scale: the comparison with the size in the file name is the safety net.
+
+### Photograph and process
+
+The pipeline reads JPEG, HEIC and HEIF (the iPhone format), TIFF and PNG. It does not read RAW files. libvips has no HEVC decoder in the pyvips wheel, so `pillow-heif` decodes HEIC and HEIF files. The embedded ICC profile (Display P3 on an iPhone) is converted to sRGB. A file that declares its primaries without an ICC profile is read as sRGB.
+
+```sh
+uv run --locked python scripts/proposer.py \
+  'Huile/Maroc/Originaux/Huile - Place du marché 150x80.heic' \
+  --technique huile --serie maroc --titre 'Place du marché'
+```
+
+The proposer detects the sheet by itself in an oil painting. These options change this:
+
+| Option | Effect |
+| --- | --- |
+| `--feuille` | Stop with an error when the photograph shows no sheet. |
+| `--sans-feuille` | Ignore the sheet. Use this for an old photograph that has none. |
+| `--carte NOM` | Name the grey card (`calibrite-gray-balance-mini` or `caruba-charte-de-gris`) when the detector names it wrong. |
+| `--exposition` | Also set the exposure: the grey card reaches the level `card_level` of `catalogue/catalogue.yaml` (118, an 18 % grey). Use it only with an 18 % card. |
+
+`--mettre-a-jour` measures the sheet again for an entry that has a `calibration`. Run it after a change of the source or of `crop`.
+
+### What the detection does
+
+1. **Markers.** The detector looks for the markers of the layout on copies of the photograph of 1600, 3200 and 6400 pixels on the long side (never larger than the photograph). It keeps the largest copy that shows as many markers as the others, because its corners are more precise. It maps the corners to the positions of the layout with one homography, computed on the source pixels. It drops a marker that lies more than 1.5 mm from the plane of the others, and warns above 0.8 mm (a folded or curled sheet). It needs at least 3 markers. With fewer, it stops and says how many it found. It also stops when one marker appears twice (two strips in the photograph).
+2. **Scale.** The scale is the number of source pixels per millimetre at the centre of the sheet. The settings store its inverse, `echelle_millimetres_par_pixel`. The homography itself, not this number, gives the size of the work, since the scale changes across a tilted photograph.
+3. **Grey card.** The detector rectifies the zone from the source photograph (at most 4 pixels per millimetre, 16 bits). It does not assume a card size or a position. It finds the flat areas of the zone, ignores the areas that are at least 75 % as bright as the blank paper of the sheet, and keeps the largest one. It names the card from the size of that area (within 8 % of a card of `calibration/disposition.yaml`). It measures the colour inside the area, 2 mm away from its edge, without the clipped pixels and the reflections. The estimate is the mean between the 25th and the 75th percentile of each channel. It warns when the card has an uneven light (a spread above 5 %), a reflection (above 2 % of the pixels), two levels of brightness (a shadow), a size that does not match a card (partly hidden), or a strong colour cast. It stops with a clear error when no grey area is visible or when the zone is as bright as the paper.
+4. **Gains.** The gains are in linear light and make the card neutral with its own luminance (`gain = luminance / colour`). With `--exposition`, they also scale the card to the level `card_level`.
+5. **Size.** The detector maps the four corners of `crop` to the plane of the sheet and measures the sides in millimetres. It warns when opposite sides differ by more than 3 % or an angle is more than 2.5 degrees away from a right angle: the sheet is then not in the plane of the work. The proposer compares the measured size with the size in the file name and warns above 3 %. The size in the file name stays in `size_cm`. The measured size is `calibration.taille_mesuree_cm`.
+6. **Crop.** The crop must not contain the sheet. The proposer paints the sheet with the colour of the wall before it searches for the contour of the work. The generator stops when more than 1 % of the crop is inside `calibration.feuille`. When the proposer finds no contour, it keeps the full frame and writes a note: set `crop` to the four corners of the work by hand.
+
+### Limits
+
+- One gain is exact at the grey level of the card. A phone applies a tone curve and local tone mapping. Darker and lighter tones can keep a slight colour cast.
+- The size is exact only when the sheet lies in the plane of the front face of the work. A thick stretched canvas stands out from the wall: fix the sheet to the same plane (see the protocol).
+- The lens distortion is not corrected. The 1x lens of the iPhone 11 distorts little. The 0.5x lens distorts a lot.
+- The detector warns about a card that it does not know, but it still uses the grey area that it finds.
+
+### Add a ColorChecker chart later
+
+The layout keeps each reference of a sheet under `references`, with a `type`. Only `grey_card` exists. A chart needs these changes:
+
+1. Add a reference of type `patches` to `calibration/disposition.yaml` (the shape is in the comment at the end of the file), with the position and the sRGB reference value of each patch.
+2. Draw its zone in `draw_reference` of `scripts/feuille_calibration.py`.
+3. Measure the patches in `measure_reference` of `scripts/calibration.py`. Both functions refuse an unknown type with a clear message.
+4. Replace the three gains by one curve for each channel in `correct` of `scripts/generer.py`. The patches give several grey levels, which cancels the residual cast of the tone curve.
+
+### Check the pipeline without a real photograph
+
+```sh
+uv run --locked python scripts/verifier_calibration.py
+```
+
+The script renders the printed sheet (from the SVG file) next to an existing catalogue image, with a grey card, in a known perspective and under a known colour cast, with sensor noise, a reflection on the card and JPEG compression. It writes the images to `~/.cache/guenola-sahut-scratch/calibration/`. It checks four photographs (A4 with each card, strip, Display P3 profile, JPEG and HEIC) and the errors (card missing, two markers visible, no sheet, size that differs by more than 3 %). The tolerances are 1 % for the scale and the size, and 2 % for the gains and for the colours of the work after the correction. The command exits with a non-zero status when a check fails.
 
 ## Propose and adjust a correction
 
@@ -63,12 +139,13 @@ To refresh an existing entry, run `uv run --locked python scripts/proposer.py --
 | `source` | Path relative to the source root. |
 | `source_sha256` | Fingerprint of the source. The generator stops when the source has another fingerprint. A file of at most 200 MB is hashed completely. For a larger file the fingerprint is the SHA-256 of the first 8 MB, the last 8 MB and the file size in bytes (eight bytes, big endian). |
 | `title`, `technique`, `series` | Display title, one of `huile`, `aquarelle` or `sanguine`, and the ASCII identifier of the series. Use lowercase words separated by hyphens for the series and file name. |
-| `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. |
+| `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. With a `calibration`, the generator warns when `size_cm` differs by more than 3 % from `calibration.taille_mesuree_cm`. |
 | `valide` | `false` until the artist validates the correction against the physical work. The generator writes to `images/` only when this value is `true`. |
 | `presentation` | `papier` or `image`. For a watercolour or a sanguine, `papier` keeps the paper and trims it to a uniform margin around the painted zone. The margin is `paper_margin` of the catalogue settings, as a fraction of the long side of the painted zone. It is the same for all works, and the paper edges inside it stay. A sheet that has less paper than the margin on one side keeps what it has, and the generator warns that the margin is not uniform. `image` crops to the painted zone. An oil painting always uses `image` and is cropped to the canvas. Change this line for one work, or change the default in the proposer for the whole catalogue. |
 | `crop` | Four `[x, y]` corners in source pixels: top left, top right, bottom right, bottom left, clockwise. Coordinates start at zero and follow the source orientation after the EXIF rotation or flip. For `papier`, the corners are the outline of the sheet. The generator rejects a list in another order and says so. The generator estimates the output proportions from the mean lengths of opposite sides. |
 | `painted_zone` | `null` or `[left, top, right, bottom]` as fractions of the sheet inside `crop`. The proposer computes it from the difference with the paper surface. A coarse mask at a size of 300 pixels finds the painted area. A second mask keeps strong thin strokes, such as a pencil signature in the margin. A pencil line that is both thinner than one pixel at a size of 1000 pixels and pale (a difference of less than 0.2 in linear light from the paper) is not found. |
 | `white_reference` | `mode` is `aucune` (no change), `papier` (watercolours and sanguines: the paper is estimated from the border), `zone` (watercolours and sanguines: the paper colour is the median of `rectangle: [left, top, width, height]` in oriented source pixels) or `variante` (oil paintings: `variante: aucune`, `douce` or `forte`, or three explicit linear `gains`). `strength` from 0 to 1 blends the correction with the identity. |
+| `calibration` | Oil paintings only. Absent or `null` without a calibration sheet. The proposer writes it: `source: feuille`, `disposition` (`a4` or `bande`), `carte` (the grey card: `calibrite-gray-balance-mini`, `caruba-charte-de-gris` or `inconnue`), `gains` (three gains in linear light), `exposition` (`true` when the gains also set the exposure), `echelle_millimetres_par_pixel` (millimetres per source pixel at the centre of the sheet), `feuille` (the four corners of the sheet in source pixels) and `taille_mesuree_cm` (the size of the work in the plane of the sheet, or `null`). With a `calibration`, the gains replace the white balance variant: set `white_reference` to `mode: aucune`. The generator stops when `white_reference.mode` is `variante`. |
 | `flat_field` | `null` or `strength` from 0 to 1 (0 keeps the lighting), `degree` of the surface (1, 2 or 3) and an optional `region: [left, top, right, bottom]` as fractions of the whole sheet inside `crop`, which replaces the border as the place of the paper pixels. |
 | `black_point`, `white_point` | Input levels on a scale from 0 to 255. Use 0 and 255 to preserve the levels. |
 | `rotation` | Optional clockwise rotation after the crop. Use `0`, `90`, `180` or `270`. Use the crop corners to straighten a tilted picture. |
@@ -85,7 +162,7 @@ uv run --locked python scripts/revue.py
 
 Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.jpg` for review. It writes `images/<series>/<slug>.jpg` only for a work with `valide: true`. It limits the long side to 2500 pixels.
 
-The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
+The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting with a `calibration` shows the source (with the outline of the sheet in orange and the crop in green) and the correction by the grey card, with the card name, the gains, the measured size and the scale. Any other oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
 
 ## Find duplicates
 
