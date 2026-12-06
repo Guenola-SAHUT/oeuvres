@@ -187,7 +187,7 @@ uv run --locked python scripts/planches_doublons.py
 
 The Markdown report is saved in `~/.cache/guenola-sahut-scratch/revue/doublons.md`. The review page and JPEG contact sheets are saved in `~/.cache/guenola-sahut-scratch/revue/doublons/`. Open `index.html` in a browser. The page stores choices in that browser. The **Exporter** button downloads `doublons.yaml`.
 
-The decision file is `catalogue/doublons.yaml`. It has one item for each reviewed group. `number` is the group number from the review page. A duplicate decision gives the kept path and all discarded paths. A distinct decision sets `distincts: true`.
+The decision file is `catalogue/doublons.yaml`. Each item records the sorted `members` paths that identify the group. A duplicate decision gives the kept path and all discarded paths. A distinct decision sets `distincts: true`. Group numbers are for display only. The report lists decisions that match no current group as stale. A group that gains a member has a different member set and needs review again.
 
 ```yaml
 groups:
@@ -199,7 +199,7 @@ groups:
     distincts: true
 ```
 
-Copy the exported file to `catalogue/doublons.yaml` and commit it after the artist reviews the choices. Both duplicate commands skip decided groups. Group numbers follow the complete scan, so saved decisions do not change the numbers of remaining groups. The file records paths relative to the source root.
+Copy the exported file to `catalogue/doublons.yaml` and commit it after the artist reviews the choices. Both duplicate commands skip groups only when their member paths match a saved decision. The file records paths relative to the source root.
 
 The scripts read supported raster formats. They hash a large uncompressed TIFF through a file mapping, without decoding it. They skip a file only when its estimated decoded size is above 1.5 GB. The estimate counts the bytes of each sample, the full image for an interlaced PNG file and the largest strip or tile for a compressed TIFF file. A corrupt file goes to the list of unreadable files and does not stop the report. The scripts group images by perceptual hash and aspect ratio. They rank candidates by pixel area. Two files have the same definition when their pixel areas differ by at most 2 %. Among files of the same definition they prefer a lossless file (TIFF, PNG) to a JPEG file. They use file names to identify likely screenshots and collages. Verify the proposed source visually. Large changes in crop can hide a duplicate and similar compositions can match by chance.
 
