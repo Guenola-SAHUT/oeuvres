@@ -16,7 +16,7 @@ La feuille et la carte grise permettent de mesurer la taille réelle de l’œuv
 ## La mise en place
 
 - Posez la feuille **à plat, près du milieu d’un grand côté** de l’œuvre (pas dans un coin), dans la **même lumière**, sans ombre. Fixez-la avec du ruban de peintre, jamais sur la peinture.
-- La feuille doit être au **niveau de la face avant** de l’œuvre. Pour une toile sur châssis, glissez sous la feuille une **cale de la même épaisseur** que le châssis. Sans cale, la taille mesurée est trop grande de 3 à 5 %. Œuvre encadrée : feuille au niveau de l’avant du cadre, la taille mesurée est alors celle de la partie visible.
+- Placez la feuille au **niveau de la face avant**. Pour une toile sur châssis, glissez dessous une **cale de l’épaisseur du châssis**. Sans cale, la taille peut être surestimée de 2 à 5 % (châssis de 2 à 4 cm, appareil à 85 cm à 1 m). Pour une œuvre encadrée, alignez la feuille sur l’avant du cadre et mesurez la partie visible.
 - Posez la carte grise dans le cadre **« Posez ici la carte grise »**, propre et à plat. Fixez-la avec une **petite boule de pâte adhésive** au dos. Ne touchez pas sa surface grise.
 - Ne cachez aucun des **quatre carrés noirs**. Ne posez rien sur le rectangle blanc.
 - Aquarelle ou sanguine : même feuille, même méthode, à plat à côté du papier. La couleur du papier suit la cible du catalogue, la carte grise sert de contrôle.
