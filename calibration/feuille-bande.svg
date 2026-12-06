@@ -191,8 +191,8 @@
 <text x="36" y="52" font-family="Helvetica, Arial, sans-serif" font-size="5" font-weight="bold" fill="#000000">Feuille de calibration</text>
 <text x="36" y="60" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">1. Imprimez à 100 % (taille réelle), puis découpez la bande.</text>
 <text x="36" y="65" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">2. Vérifiez que le segment ci-dessus mesure bien 100 mm.</text>
-<text x="36" y="70" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">3. Posez la bande à plat contre l’œuvre, dans le même plan.</text>
-<text x="36" y="75" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">4. Posez la carte grise dans le cadre, dans la même lumière.</text>
+<text x="36" y="70" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">3. Posez la bande à plat, au niveau de la face avant de l’œuvre.</text>
+<text x="36" y="75" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">4. Carte grise (ni blanche ni noire), fixée avec un peu de pâte.</text>
 <text x="36" y="80" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">5. Ne cachez aucun des quatre carrés noirs.</text>
 <text x="36" y="85" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">6. Ne posez rien sur le rectangle blanc, à droite du cadre.</text>
 <text x="36" y="42" font-family="Helvetica, Arial, sans-serif" font-size="4" font-weight="bold" fill="#000000">Ce segment doit mesurer 100 mm</text>
@@ -389,8 +389,8 @@
 <text x="36" y="157" font-family="Helvetica, Arial, sans-serif" font-size="5" font-weight="bold" fill="#000000">Feuille de calibration</text>
 <text x="36" y="165" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">1. Imprimez à 100 % (taille réelle), puis découpez la bande.</text>
 <text x="36" y="170" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">2. Vérifiez que le segment ci-dessus mesure bien 100 mm.</text>
-<text x="36" y="175" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">3. Posez la bande à plat contre l’œuvre, dans le même plan.</text>
-<text x="36" y="180" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">4. Posez la carte grise dans le cadre, dans la même lumière.</text>
+<text x="36" y="175" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">3. Posez la bande à plat, au niveau de la face avant de l’œuvre.</text>
+<text x="36" y="180" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">4. Carte grise (ni blanche ni noire), fixée avec un peu de pâte.</text>
 <text x="36" y="185" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">5. Ne cachez aucun des quatre carrés noirs.</text>
 <text x="36" y="190" font-family="Helvetica, Arial, sans-serif" font-size="2.9" fill="#000000">6. Ne posez rien sur le rectangle blanc, à droite du cadre.</text>
 <text x="36" y="147" font-family="Helvetica, Arial, sans-serif" font-size="4" font-weight="bold" fill="#000000">Ce segment doit mesurer 100 mm</text>

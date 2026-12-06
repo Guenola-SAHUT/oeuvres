@@ -1,7 +1,7 @@
 %PDF-1.4
 %âãÏÓ
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>
 endobj
 2 0 obj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
@@ -10,7 +10,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 26975 >>
+<< /Length 27060 >>
 stream
 q 0 g
 28.346 799.37 14.173 14.173 re
@@ -526,10 +526,10 @@ Q
 q 0 g BT /F2 19.843 Tf 130.394 742.677 Td (Feuille de calibration) Tj ET Q
 q 0 g BT /F1 9.638 Tf 85.039 694.488 Td (1. Imprimez cette page à 100 % \(taille réelle\), sans « ajuster à la page ».) Tj ET Q
 q 0 g BT /F1 9.638 Tf 85.039 677.48 Td (2. Vérifiez avec une règle que le segment ci-dessous mesure bien 100 mm.) Tj ET Q
-q 0 g BT /F1 9.638 Tf 85.039 660.472 Td (3. Posez la feuille à plat contre le bord de l’œuvre, dans le même plan et la même lumière.) Tj ET Q
-q 0 g BT /F1 9.638 Tf 85.039 643.465 Td (4. Posez la carte grise dans le cadre. Ne cachez aucun des quatre carrés noirs.) Tj ET Q
-q 0 g BT /F1 9.638 Tf 85.039 626.457 Td (5. Ne pliez pas la feuille. Évitez l’ombre et les reflets sur la carte.) Tj ET Q
-q 0 g BT /F1 9.638 Tf 85.039 609.449 Td (6. Ne posez rien sur le rectangle blanc, en bas à droite.) Tj ET Q
+q 0 g BT /F1 9.638 Tf 85.039 660.472 Td (3. Posez la feuille à plat, au milieu d’un grand côté de l’œuvre, au niveau de sa face avant.) Tj ET Q
+q 0 g BT /F1 9.638 Tf 85.039 643.465 Td (4. Œuvre épaisse : glissez sous la feuille une cale de même épaisseur \(boîte, livres, carton plume\).) Tj ET Q
+q 0 g BT /F1 9.638 Tf 85.039 626.457 Td (5. Carte grise \(ni la blanche ni la noire\) dans le cadre, fixée avec un peu de pâte adhésive.) Tj ET Q
+q 0 g BT /F1 9.638 Tf 85.039 609.449 Td (6. Ne cachez aucun carré noir. Ne pliez pas la feuille. Ne posez rien sur le rectangle blanc.) Tj ET Q
 q 0 g BT /F2 11.339 Tf 155.906 541.417 Td (Ce segment doit mesurer 100 mm) Tj ET Q
 q 0 g BT /F2 14.173 Tf 107.717 513.071 Td (Posez ici la carte grise) Tj ET Q
 q 0 g BT /F1 7.937 Tf 107.717 187.087 Td (Carte Calibrite 109 × 63,5 mm : dans le coin, sur le pointillé.) Tj ET Q
@@ -555,15 +555,15 @@ xref
 0 9
 0000000000 65535 f 
 0000000015 00000 n 
-0000000064 00000 n 
-0000000121 00000 n 
-0000000274 00000 n 
-0000027302 00000 n 
-0000027399 00000 n 
-0000027501 00000 n 
-0000027596 00000 n 
+0000000109 00000 n 
+0000000166 00000 n 
+0000000319 00000 n 
+0000027432 00000 n 
+0000027529 00000 n 
+0000027631 00000 n 
+0000027726 00000 n 
 trailer
 << /Size 9 /Root 1 0 R /Info 8 0 R >>
 startxref
-27654
+27784
 %%EOF

@@ -1,7 +1,7 @@
 %PDF-1.4
 %âãÏÓ
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>
 endobj
 2 0 obj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
@@ -10,7 +10,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.276] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 30465 >>
+<< /Length 30487 >>
 stream
 q 0 g
 22.677 563.15 9.449 9.449 re
@@ -327,8 +327,8 @@ Q
 q 0 g BT /F2 14.173 Tf 102.047 447.874 Td (Feuille de calibration) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 425.197 Td (1. Imprimez à 100 % \(taille réelle\), puis découpez la bande.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 411.024 Td (2. Vérifiez que le segment ci-dessus mesure bien 100 mm.) Tj ET Q
-q 0 g BT /F1 8.22 Tf 102.047 396.85 Td (3. Posez la bande à plat contre l’œuvre, dans le même plan.) Tj ET Q
-q 0 g BT /F1 8.22 Tf 102.047 382.677 Td (4. Posez la carte grise dans le cadre, dans la même lumière.) Tj ET Q
+q 0 g BT /F1 8.22 Tf 102.047 396.85 Td (3. Posez la bande à plat, au niveau de la face avant de l’œuvre.) Tj ET Q
+q 0 g BT /F1 8.22 Tf 102.047 382.677 Td (4. Carte grise \(ni blanche ni noire\), fixée avec un peu de pâte.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 368.504 Td (5. Ne cachez aucun des quatre carrés noirs.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 354.331 Td (6. Ne posez rien sur le rectangle blanc, à droite du cadre.) Tj ET Q
 q 0 g BT /F2 11.339 Tf 102.047 476.22 Td (Ce segment doit mesurer 100 mm) Tj ET Q
@@ -650,8 +650,8 @@ Q
 q 0 g BT /F2 14.173 Tf 102.047 150.236 Td (Feuille de calibration) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 127.559 Td (1. Imprimez à 100 % \(taille réelle\), puis découpez la bande.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 113.386 Td (2. Vérifiez que le segment ci-dessus mesure bien 100 mm.) Tj ET Q
-q 0 g BT /F1 8.22 Tf 102.047 99.213 Td (3. Posez la bande à plat contre l’œuvre, dans le même plan.) Tj ET Q
-q 0 g BT /F1 8.22 Tf 102.047 85.039 Td (4. Posez la carte grise dans le cadre, dans la même lumière.) Tj ET Q
+q 0 g BT /F1 8.22 Tf 102.047 99.213 Td (3. Posez la bande à plat, au niveau de la face avant de l’œuvre.) Tj ET Q
+q 0 g BT /F1 8.22 Tf 102.047 85.039 Td (4. Carte grise \(ni blanche ni noire\), fixée avec un peu de pâte.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 70.866 Td (5. Ne cachez aucun des quatre carrés noirs.) Tj ET Q
 q 0 g BT /F1 8.22 Tf 102.047 56.693 Td (6. Ne posez rien sur le rectangle blanc, à droite du cadre.) Tj ET Q
 q 0 g BT /F2 11.339 Tf 102.047 178.583 Td (Ce segment doit mesurer 100 mm) Tj ET Q
@@ -678,15 +678,15 @@ xref
 0 9
 0000000000 65535 f 
 0000000015 00000 n 
-0000000064 00000 n 
-0000000121 00000 n 
-0000000274 00000 n 
-0000030792 00000 n 
-0000030889 00000 n 
-0000030991 00000 n 
-0000031086 00000 n 
+0000000109 00000 n 
+0000000166 00000 n 
+0000000319 00000 n 
+0000030859 00000 n 
+0000030956 00000 n 
+0000031058 00000 n 
+0000031153 00000 n 
 trailer
 << /Size 9 /Root 1 0 R /Info 8 0 R >>
 startxref
-31148
+31215
 %%EOF

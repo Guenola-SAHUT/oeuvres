@@ -382,10 +382,10 @@
 <text x="46" y="35" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="bold" fill="#000000">Feuille de calibration</text>
 <text x="30" y="52" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">1. Imprimez cette page à 100 % (taille réelle), sans « ajuster à la page ».</text>
 <text x="30" y="58" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">2. Vérifiez avec une règle que le segment ci-dessous mesure bien 100 mm.</text>
-<text x="30" y="64" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">3. Posez la feuille à plat contre le bord de l’œuvre, dans le même plan et la même lumière.</text>
-<text x="30" y="70" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">4. Posez la carte grise dans le cadre. Ne cachez aucun des quatre carrés noirs.</text>
-<text x="30" y="76" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">5. Ne pliez pas la feuille. Évitez l’ombre et les reflets sur la carte.</text>
-<text x="30" y="82" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">6. Ne posez rien sur le rectangle blanc, en bas à droite.</text>
+<text x="30" y="64" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">3. Posez la feuille à plat, au milieu d’un grand côté de l’œuvre, au niveau de sa face avant.</text>
+<text x="30" y="70" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">4. Œuvre épaisse : glissez sous la feuille une cale de même épaisseur (boîte, livres, carton plume).</text>
+<text x="30" y="76" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">5. Carte grise (ni la blanche ni la noire) dans le cadre, fixée avec un peu de pâte adhésive.</text>
+<text x="30" y="82" font-family="Helvetica, Arial, sans-serif" font-size="3.4" fill="#000000">6. Ne cachez aucun carré noir. Ne pliez pas la feuille. Ne posez rien sur le rectangle blanc.</text>
 <text x="55" y="106" font-family="Helvetica, Arial, sans-serif" font-size="4" font-weight="bold" fill="#000000">Ce segment doit mesurer 100 mm</text>
 <text x="38" y="116" font-family="Helvetica, Arial, sans-serif" font-size="5" font-weight="bold" fill="#000000">Posez ici la carte grise</text>
 <text x="38" y="231" font-family="Helvetica, Arial, sans-serif" font-size="2.8" fill="#000000">Carte Calibrite 109 × 63,5 mm : dans le coin, sur le pointillé.</text>

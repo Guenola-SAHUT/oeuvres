@@ -1,7 +1,7 @@
 %PDF-1.4
 %âãÏÓ
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>
 endobj
 2 0 obj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
@@ -10,36 +10,38 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 7816 >>
+<< /Length 9497 >>
 stream
-q 0 g BT /F2 17.575 Tf 39.685 785.197 Td (Photographier une huile avec la feuille de calibration) Tj ET Q
+q 0 g BT /F2 17.575 Tf 39.685 785.197 Td (Photographier une œuvre avec la feuille de calibration) Tj ET Q
 q 0 G 1.134 w [] 0 d 39.685 776.693 m 555.591 776.693 l S Q
-q 0 g BT /F1 10.063 Tf 39.685 759.404 Td (La feuille et la carte grise permettent de corriger la couleur de la photo et de mesurer la taille réelle de l’œuvre,) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 745.517 Td (sans aucune retouche à la main.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 759.404 Td (La feuille et la carte grise permettent de mesurer la taille réelle de l’œuvre \(toutes les techniques\) et de corriger la) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 745.517 Td (couleur d’une huile, sans aucune retouche à la main.) Tj ET Q
 q 0 g BT /F2 12.189 Tf 39.685 723.127 Td (Une fois pour toutes) Tj ET Q
 q 0 g BT /F1 10.063 Tf 39.685 707.539 Td (•) Tj ET Q
 q 0 g BT /F2 10.063 Tf 52.441 707.539 Td (Matériel :) Tj ET Q
-q 0 g BT /F1 10.063 Tf 99.415 707.539 Td (la feuille imprimée \(la feuille A4, ou la bande pour une petite œuvre\) et une carte grise : la) Tj ET Q
-q 0 g BT /F2 10.063 Tf 501.552 707.539 Td (Calibrite) Tj ET Q
+q 0 g BT /F1 10.063 Tf 99.415 707.539 Td (la feuille imprimée \(la feuille A4, ou la bande pour une petite œuvre\) et une carte) Tj ET Q
+q 0 g BT /F2 10.063 Tf 460.727 707.539 Td (grise) Tj ET Q
+q 0 g BT /F1 10.063 Tf 487.575 707.539 Td (: la) Tj ET Q
+q 0 g BT /F2 10.063 Tf 503.796 707.539 Td (Calibrite) Tj ET Q
 q 0 g BT /F2 10.063 Tf 52.441 693.652 Td (ColorChecker Gray Balance Mini) Tj ET Q
-q 0 g BT /F1 10.063 Tf 211.265 693.652 Td (\(109 × 63,5 mm\) convient à la feuille A4 et à la bande. La) Tj ET Q
-q 0 g BT /F2 10.063 Tf 469.411 693.652 Td (Caruba Charte de) Tj ET Q
+q 0 g BT /F1 10.063 Tf 211.265 693.652 Td (\(109 × 63,5 mm\) convient à la feuille A4 et à la bande, la) Tj ET Q
+q 0 g BT /F2 10.063 Tf 466.05 693.652 Td (Caruba Charte de) Tj ET Q
 q 0 g BT /F2 10.063 Tf 52.441 679.765 Td (Gris) Tj ET Q
-q 0 g BT /F1 10.063 Tf 75.375 679.765 Td (\(130 × 100 mm\) convient à la feuille A4 seulement.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 663.327 Td (•) Tj ET Q
-q 0 g BT /F2 10.063 Tf 52.441 663.327 Td (Impression :) Tj ET Q
-q 0 g BT /F1 10.063 Tf 115.073 663.327 Td (imprimez à) Tj ET Q
-q 0 g BT /F2 10.063 Tf 167.068 663.327 Td (100 %) Tj ET Q
-q 0 g BT /F1 10.063 Tf 198.395 663.327 Td (\(« taille réelle », jamais « ajuster à la page »\). Avec une règle, vérifiez que le) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 649.44 Td (segment mesure bien) Tj ET Q
-q 0 g BT /F2 10.063 Tf 151.994 649.44 Td (100 mm.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 195.064 649.44 Td (Sinon, recommencez. Découpez la bande le long du pointillé.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 633.002 Td (•) Tj ET Q
-q 0 g BT /F2 10.063 Tf 52.441 633.002 Td (iPhone :) Tj ET Q
-q 0 g BT /F1 10.063 Tf 94.937 633.002 Td (dans Réglages > Appareil photo, activez « Grille » et coupez « HDR intelligent » s’il est présent. Dans) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 619.115 Td (Réglages > Appareil photo > Formats, les deux choix fonctionnent : « Haute efficacité » \(HEIC\) ou « Le plus) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 605.228 Td (compatible » \(JPEG\). Gardez le même choix pour toutes les photos. Facultatif : l’application Halide sait) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 591.341 Td (enregistrer en DNG \(RAW\) sur cet iPhone.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 75.375 679.765 Td (\(130 × 100 mm\) à la feuille A4 seulement. Prenez la carte grise, jamais la blanche ni la noire \(le jeu Caruba) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 665.878 Td (en contient trois\). Prévoyez de la pâte adhésive réutilisable et une cale \(boîte, livres\).) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 649.44 Td (•) Tj ET Q
+q 0 g BT /F2 10.063 Tf 52.441 649.44 Td (Impression :) Tj ET Q
+q 0 g BT /F1 10.063 Tf 115.073 649.44 Td (imprimez à) Tj ET Q
+q 0 g BT /F2 10.063 Tf 167.068 649.44 Td (100 %) Tj ET Q
+q 0 g BT /F1 10.063 Tf 198.395 649.44 Td (\(« taille réelle », jamais « ajuster à la page »\). Vérifiez avec une règle que le) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 635.553 Td (segment mesure) Tj ET Q
+q 0 g BT /F2 10.063 Tf 130.178 635.553 Td (100 mm,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 173.247 635.553 Td (sinon recommencez. Découpez la bande le long du pointillé.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 619.115 Td (•) Tj ET Q
+q 0 g BT /F2 10.063 Tf 52.441 619.115 Td (iPhone :) Tj ET Q
+q 0 g BT /F1 10.063 Tf 94.937 619.115 Td (dans Réglages > Appareil photo, activez « Grille » et coupez « HDR intelligent » s’il est présent. Dans) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 605.228 Td (Formats, « Haute efficacité » \(HEIC\) et « Le plus compatible » \(JPEG\) conviennent : gardez le même choix pour) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 591.341 Td (toutes les photos.) Tj ET Q
 q 0 g BT /F2 12.189 Tf 39.685 568.667 Td (La lumière) Tj ET Q
 q 0 g BT /F1 10.063 Tf 39.685 553.079 Td (•) Tj ET Q
 q 0 g BT /F1 10.063 Tf 52.441 553.079 Td (Lumière du jour) Tj ET Q
@@ -47,64 +49,78 @@ q 0 g BT /F2 10.063 Tf 125.146 553.079 Td (indirecte) Tj ET Q
 q 0 g BT /F1 10.063 Tf 169.886 553.079 Td (\(ciel couvert, jamais de soleil sur l’œuvre\), ou) Tj ET Q
 q 0 g BT /F2 10.063 Tf 374.547 553.079 Td (deux lampes identiques,) Tj ET Q
 q 0 g BT /F1 10.063 Tf 494.226 553.079 Td (une de) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 539.192 Td (chaque côté, à 45 degrés, à la même distance.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 539.192 Td (chaque côté, à 45 degrés, à la même distance. Pas de mélange de lumières : éteignez les autres lampes.) Tj ET Q
 q 0 g BT /F1 10.063 Tf 39.685 522.754 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 522.754 Td (Pas de mélange de lumières : éteignez les autres lampes.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 506.316 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 506.316 Td (Pour éviter les reflets sur l’huile : lampes à 45 degrés, pas de lampe de face. Sur l’écran, aucune tache brillante) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 492.429 Td (ne doit apparaître sur l’œuvre ni sur la carte. Option : des filtres polarisants sur les lampes et sur l’objectif.) Tj ET Q
-q 0 g BT /F2 12.189 Tf 39.685 469.755 Td (La mise en place) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 454.167 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 454.167 Td (Posez la feuille) Tj ET Q
-q 0 g BT /F2 10.063 Tf 122.912 454.167 Td (à plat contre le bord) Tj ET Q
-q 0 g BT /F1 10.063 Tf 221.892 454.167 Td (de l’œuvre, dans le) Tj ET Q
-q 0 g BT /F2 10.063 Tf 310.255 454.167 Td (même plan) Tj ET Q
-q 0 g BT /F1 10.063 Tf 365.621 454.167 Td (que la peinture et dans la) Tj ET Q
-q 0 g BT /F2 10.063 Tf 481.416 454.167 Td (même lumière,) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 440.28 Td (sans ombre. Fixez-la au mur ou au chevalet avec du ruban adhésif de peintre, jamais sur la peinture.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 423.842 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 423.842 Td (Posez la carte grise dans le cadre) Tj ET Q
-q 0 g BT /F2 10.063 Tf 206.807 423.842 Td (« Posez ici la carte grise »,) Tj ET Q
-q 0 g BT /F1 10.063 Tf 337.143 423.842 Td (propre et à plat. Ne touchez pas sa surface) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 409.955 Td (grise.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 393.517 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 393.517 Td (Ne cachez aucun des) Tj ET Q
-q 0 g BT /F2 10.063 Tf 152.004 393.517 Td (quatre carrés noirs.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 248.76 393.517 Td (Ne posez rien sur le rectangle blanc.) Tj ET Q
-q 0 g BT /F2 12.189 Tf 39.685 370.843 Td (La photo) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 355.255 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 355.255 Td (iPhone sur un) Tj ET Q
-q 0 g BT /F2 10.063 Tf 117.327 355.255 Td (trépied) Tj ET Q
-q 0 g BT /F1 10.063 Tf 153.675 355.255 Td (ou un support stable, bien) Tj ET Q
-q 0 g BT /F2 10.063 Tf 272.267 355.255 Td (parallèle) Tj ET Q
-q 0 g BT /F1 10.063 Tf 315.9 355.255 Td (à l’œuvre. L’œuvre et la feuille remplissent l’image.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 338.817 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 338.817 Td (Objectif) Tj ET Q
-q 0 g BT /F2 10.063 Tf 89.352 338.817 Td (1x) Tj ET Q
-q 0 g BT /F1 10.063 Tf 103.34 338.817 Td (\(normal\). Jamais le 0,5x, qui déforme. Pas de zoom : reculez. Flash éteint, pas de mode Portrait, pas) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 324.93 Td (de mode Nuit, aucun filtre.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 308.492 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 308.492 Td (Appuyez longtemps sur l’œuvre, à l’écran, jusqu’à « VERROUILLAGE AE/AF ». L’équilibre des blancs ne se) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 294.605 Td (verrouille pas : ce n’est pas grave, la carte grise le corrige.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 278.167 Td (•) Tj ET Q
-q 0 g BT /F2 10.063 Tf 52.441 278.167 Td (Une seule photo) Tj ET Q
-q 0 g BT /F1 10.063 Tf 133.518 278.167 Td (avec la feuille suffit. L’ordinateur retire la feuille tout seul.) Tj ET Q
-q 0 g BT /F2 12.189 Tf 39.685 255.492 Td (Où ranger la photo) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 239.905 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 239.905 Td (Envoyez la photo en) Tj ET Q
-q 0 g BT /F2 10.063 Tf 146.419 239.905 Td (taille réelle) Tj ET Q
-q 0 g BT /F1 10.063 Tf 201.242 239.905 Td (\(AirDrop, câble, iCloud\), pas par messagerie : elle serait réduite.) Tj ET Q
-q 0 g BT /F1 10.063 Tf 39.685 223.466 Td (•) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 223.466 Td (Rangez-la dans) Tj ET Q
-q 0 g BT /F3 10.063 Tf 125.71 223.466 Td (Site Internet/Huile/<Série>/Originaux/) Tj ET Q
-q 0 g BT /F1 10.063 Tf 357.943 223.466 Td (et nommez-la) Tj ET Q
-q 0 g BT /F3 10.063 Tf 421.692 223.466 Td (Huile - <Titre>.heic) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 209.58 Td (\(ou) Tj ET Q
-q 0 g BT /F3 10.063 Tf 69.779 209.58 Td (.jpg\).) Tj ET Q
-q 0 g BT /F1 10.063 Tf 108.804 209.58 Td (Si vous connaissez la taille, ajoutez-la à la fin :) Tj ET Q
-q 0 g BT /F3 10.063 Tf 319.1 209.58 Td (Huile - <Titre> 150x80.heic) Tj ET Q
-q 0 g BT /F1 10.063 Tf 484.918 209.58 Td (\(largeur x) Tj ET Q
-q 0 g BT /F1 10.063 Tf 52.441 195.693 Td (hauteur en centimètres\). L’ordinateur la compare à la mesure faite avec la feuille.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 522.754 Td (Pas de reflets : pas de lampe de face. Sur l’écran, aucune tache brillante ne doit apparaître sur l’œuvre ni sur la) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 508.867 Td (carte. Option : des filtres polarisants sur les lampes et sur l’objectif.) Tj ET Q
+q 0 g BT /F2 12.189 Tf 39.685 486.193 Td (La mise en place) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 470.605 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 470.605 Td (Posez la feuille) Tj ET Q
+q 0 g BT /F2 10.063 Tf 122.912 470.605 Td (à plat, près du milieu d’un grand côté) Tj ET Q
+q 0 g BT /F1 10.063 Tf 304.096 470.605 Td (de l’œuvre \(pas dans un coin\), dans la) Tj ET Q
+q 0 g BT /F2 10.063 Tf 478.035 470.605 Td (même lumière,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 456.718 Td (sans ombre. Fixez-la avec du ruban de peintre, jamais sur la peinture.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 440.28 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 440.28 Td (La feuille doit être au) Tj ET Q
+q 0 g BT /F2 10.063 Tf 148.653 440.28 Td (niveau de la face avant) Tj ET Q
+q 0 g BT /F1 10.063 Tf 261.077 440.28 Td (de l’œuvre. Pour une toile sur châssis, glissez sous la feuille une) Tj ET Q
+q 0 g BT /F2 10.063 Tf 52.441 426.393 Td (cale de la même épaisseur) Tj ET Q
+q 0 g BT /F1 10.063 Tf 182.213 426.393 Td (que le châssis. Sans cale, la taille mesurée est trop grande de 3 à 5 %. Œuvre) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 412.506 Td (encadrée : feuille au niveau de l’avant du cadre, la taille mesurée est alors celle de la partie visible.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 396.068 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 396.068 Td (Posez la carte grise dans le cadre) Tj ET Q
+q 0 g BT /F2 10.063 Tf 206.807 396.068 Td (« Posez ici la carte grise »,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 337.143 396.068 Td (propre et à plat. Fixez-la avec une) Tj ET Q
+q 0 g BT /F2 10.063 Tf 492.073 396.068 Td (petite boule) Tj ET Q
+q 0 g BT /F2 10.063 Tf 52.441 382.181 Td (de pâte adhésive) Tj ET Q
+q 0 g BT /F1 10.063 Tf 136.336 382.181 Td (au dos. Ne touchez pas sa surface grise.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 365.743 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 365.743 Td (Ne cachez aucun des) Tj ET Q
+q 0 g BT /F2 10.063 Tf 152.004 365.743 Td (quatre carrés noirs.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 248.76 365.743 Td (Ne posez rien sur le rectangle blanc.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 349.305 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 349.305 Td (Aquarelle ou sanguine : même feuille, même méthode, à plat à côté du papier. La couleur du papier suit la cible) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 335.418 Td (du catalogue, la carte grise sert de contrôle.) Tj ET Q
+q 0 g BT /F2 12.189 Tf 39.685 312.744 Td (La photo) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 297.156 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 297.156 Td (iPhone sur un) Tj ET Q
+q 0 g BT /F2 10.063 Tf 117.327 297.156 Td (trépied) Tj ET Q
+q 0 g BT /F1 10.063 Tf 153.675 297.156 Td (ou un support stable, bien) Tj ET Q
+q 0 g BT /F2 10.063 Tf 272.267 297.156 Td (parallèle) Tj ET Q
+q 0 g BT /F1 10.063 Tf 315.9 297.156 Td (à l’œuvre. L’œuvre et la feuille remplissent l’image.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 280.718 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 280.718 Td (Objectif) Tj ET Q
+q 0 g BT /F2 10.063 Tf 89.352 280.718 Td (1x) Tj ET Q
+q 0 g BT /F1 10.063 Tf 103.34 280.718 Td (\(normal\). Jamais le 0,5x, qui déforme. Pas de zoom : reculez. Flash éteint, pas de mode Portrait,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 266.831 Td (aucun filtre. Si l’icône en forme de lune \(mode Nuit\) est jaune, touchez-la pour l’éteindre. Deep Fusion ne se) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 252.944 Td (coupe pas : ce n’est pas grave.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 236.506 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 236.506 Td (Appuyez longtemps sur l’œuvre, à l’écran, jusqu’à « VERROUILLAGE AE/AF ». L’équilibre des blancs ne se) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 222.619 Td (verrouille pas : ce n’est pas grave, la carte grise le corrige.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 206.181 Td (•) Tj ET Q
+q 0 g BT /F2 10.063 Tf 52.441 206.181 Td (Une seule photo) Tj ET Q
+q 0 g BT /F1 10.063 Tf 133.518 206.181 Td (avec la feuille suffit. L’ordinateur cache la feuille avant de chercher le contour de l’œuvre.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 192.294 Td (Vérifiez ensuite le cadrage sur la planche de revue.) Tj ET Q
+q 0 g BT /F2 12.189 Tf 39.685 169.62 Td (Où ranger la photo) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 154.032 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 154.032 Td (Envoyez la photo en) Tj ET Q
+q 0 g BT /F2 10.063 Tf 146.419 154.032 Td (taille réelle,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 204.04 154.032 Td (pas par messagerie : elle serait réduite. AirDrop garde la taille réelle. Par) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 140.145 Td (câble, réglez d’abord Réglages > Photos > « Transférer sur Mac ou PC » sur) Tj ET Q
+q 0 g BT /F2 10.063 Tf 397.531 140.145 Td (« Conserver les originaux »,) Tj ET Q
+q 0 g BT /F1 10.063 Tf 534.559 140.145 Td (pour) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 126.258 Td (garder les fichiers HEIC.) Tj ET Q
+q 0 g BT /F1 10.063 Tf 39.685 109.82 Td (•) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 109.82 Td (Rangez-la dans) Tj ET Q
+q 0 g BT /F3 10.063 Tf 125.71 109.82 Td (Site Internet/<Technique>/<Série>/Originaux/) Tj ET Q
+q 0 g BT /F1 10.063 Tf 394.17 109.82 Td (et nommez-la) Tj ET Q
+q 0 g BT /F3 10.063 Tf 52.441 95.933 Td (<Technique> - <Titre>.heic) Tj ET Q
+q 0 g BT /F1 10.063 Tf 212.221 95.933 Td (\(ou) Tj ET Q
+q 0 g BT /F3 10.063 Tf 229.56 95.933 Td (.jpg\).) Tj ET Q
+q 0 g BT /F1 10.063 Tf 268.584 95.933 Td (Si vous connaissez la taille, ajoutez-la à la fin :) Tj ET Q
+q 0 g BT /F3 10.063 Tf 52.441 82.046 Td (Huile - <Titre> 150x80.heic) Tj ET Q
+q 0 g BT /F1 10.063 Tf 218.259 82.046 Td (\(largeur x hauteur en centimètres\). L’ordinateur la compare à la mesure) Tj ET Q
+q 0 g BT /F1 10.063 Tf 52.441 68.159 Td (faite avec la feuille.) Tj ET Q
 q 0.333 g BT /F1 7.37 Tf 39.685 22.677 Td (Feuille de calibration : calibration/feuille-a4.pdf et calibration/feuille-bande.pdf.) Tj ET Q
 endstream
 endobj
@@ -118,21 +134,21 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 8 0 obj
-<< /Title (Photographier une huile avec la feuille de calibration) >>
+<< /Title (Photographier une œuvre avec la feuille de calibration) >>
 endobj
 xref
 0 9
 0000000000 65535 f 
 0000000015 00000 n 
-0000000064 00000 n 
-0000000121 00000 n 
-0000000274 00000 n 
-0000008142 00000 n 
-0000008239 00000 n 
-0000008341 00000 n 
-0000008436 00000 n 
+0000000109 00000 n 
+0000000166 00000 n 
+0000000319 00000 n 
+0000009868 00000 n 
+0000009965 00000 n 
+0000010067 00000 n 
+0000010162 00000 n 
 trailer
 << /Size 9 /Root 1 0 R /Info 8 0 R >>
 startxref
-8521
+10247
 %%EOF
