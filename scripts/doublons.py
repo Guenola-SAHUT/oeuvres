@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from commun import (
-    DECODED_LIMIT, IMAGE_SUFFIXES, LOSSLESS_SUFFIXES, REVIEW, cv2, estimated_decoded_bytes, load_source, np, pyvips, slug,
+    DECODED_LIMIT, IMAGE_SUFFIXES, LOSSLESS_SUFFIXES, REPOSITORY, REVIEW, cv2, estimated_decoded_bytes, load_source, np, pyvips, read_yaml, slug,
     source_root, thumbnail, tifffile,
 )
 
@@ -82,6 +82,26 @@ def group_candidates(candidates):
     return [preference(group) for group in groups if len(group) > 1]
 
 
+def review_groups(root):
+    """Return stable group numbers and undecided groups for both review commands."""
+    candidates, skipped, unreadable = scan(root)
+    groups = group_candidates(candidates)
+    decision_path = REPOSITORY / "catalogue" / "doublons.yaml"
+    decisions = read_yaml(decision_path) if decision_path.is_file() else {"groups": []}
+    decisions = decisions.get("groups", [])
+    if not isinstance(decisions, list):
+        raise ValueError(f"{decision_path}: groups must be a list.")
+    decided_numbers = set()
+    for decision in decisions:
+        if not isinstance(decision, dict) or not isinstance(decision.get("number"), int):
+            raise ValueError(f"{decision_path}: each group needs an integer number.")
+        if decision["number"] in decided_numbers:
+            raise ValueError(f"{decision_path}: group {decision['number']} is listed more than once.")
+        decided_numbers.add(decision["number"])
+    undecided = [(number, group) for number, group in enumerate(groups, 1) if number not in decided_numbers]
+    return candidates, groups, undecided, skipped, unreadable
+
+
 def scan(root):
     candidates, skipped, unreadable = [], [], []
     for path in sorted(root.rglob("*")):
@@ -111,16 +131,15 @@ def quote(path):
 
 
 def report(root):
-    candidates, skipped, unreadable = scan(root)
-    groups = group_candidates(candidates)
+    candidates, groups, undecided, skipped, unreadable = review_groups(root)
     lines = [
         "# Doublons probables", "",
-        f"{len(candidates)} images analysées. {len(groups)} groupes à vérifier.", "",
+        f"{len(candidates)} images analysées. {len(undecided)} groupes à vérifier sur {len(groups)}.", "",
         "La comparaison tolère de petites différences de cadrage ou de couleur. Vérifier les groupes visuellement.",
         "La recommandation retient la définition la plus élevée parmi les fichiers dont le nom ne signale pas de capture ou de montage.",
         "Deux fichiers ont la même définition quand leurs surfaces en pixels diffèrent de 2 % au plus. Dans ce cas, un fichier sans perte (TIFF, PNG) passe avant un JPEG.", "",
     ]
-    for index, group in enumerate(groups, 1):
+    for index, group in undecided:
         lines.extend([f"## Groupe {index}", ""])
         if group[0].derivative:
             lines.extend(["Aucune source recommandée. Tous les noms signalent une capture ou un montage.", ""])
