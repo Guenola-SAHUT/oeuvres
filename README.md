@@ -8,12 +8,25 @@ Part of the [espace-de-travail](https://github.com/Guenola-SAHUT/espace-de-trava
 
 ## Set up the catalogue
 
-Install Python 3.12 or later and uv. Install the DejaVu Sans font for the review sheet. Open a shell at the repository root. Set the cache directory to a disk-backed location on this machine. The scripts set `TMPDIR` to `~/.cache/guenola-sahut-scratch/temporaire` for the temporary files of libvips.
+Install [mise](https://mise.jdx.dev/) and the DejaVu Sans font for the review sheet. Open a shell at the repository root. `mise.toml` pins Python 3.13 (the same minor version as `.python-version`; `pyproject.toml` requires 3.12 or later) and uv, and it sets the cache directory of uv to a disk-backed location. The scripts set `TMPDIR` to `~/.cache/guenola-sahut-scratch/temporaire` for the temporary files of libvips.
 
 ```sh
-export UV_CACHE_DIR="$HOME/.cache/guenola-sahut-scratch/uv-cache"
-uv sync --locked
+mise install
+mise run install
 ```
+
+`mise run install` runs `uv sync --locked`. These tasks run the commands of this document with `uv run --locked`. A task passes its arguments after `--`, for example `mise run proposer -- --help`.
+
+| Task | Command |
+| --- | --- |
+| `mise run proposer` | `scripts/proposer.py` |
+| `mise run generer` | `scripts/generer.py` |
+| `mise run revue` | `scripts/revue.py` |
+| `mise run doublons` | `scripts/doublons.py` |
+| `mise run planches-doublons` | `scripts/planches_doublons.py` |
+| `mise run verifier-calibration` | `scripts/verifier_calibration.py` |
+
+Without mise, install Python 3.12 or later and uv, set `UV_CACHE_DIR` to a disk-backed location (for example `export UV_CACHE_DIR="$HOME/.cache/guenola-sahut-scratch/uv-cache"`) and run `uv sync --locked`.
 
 Create `.local/configuration.toml` and set the root of the source photographs.
 

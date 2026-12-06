@@ -1,0 +1,40 @@
+# Tools and tasks of the catalogue, for local work.
+#   mise install        installs Python and uv at the pinned versions
+#   mise run install    installs the locked Python dependencies
+#   mise tasks          lists the tasks
+[tools]
+# Python 3.13 is the minor version of `.python-version`. `pyproject.toml` requires 3.12 or later.
+python = "3.13"
+uv = "0.13.7"
+
+[env]
+# Disk-backed cache of uv. /tmp is a RAM disk on this machine.
+UV_CACHE_DIR = "{{env.HOME}}/.cache/guenola-sahut-scratch/uv-cache"
+
+[tasks.install]
+description = "Install the locked Python dependencies"
+run = "uv sync --locked"
+
+[tasks.proposer]
+description = "Propose a correction for a photograph (pass the arguments of scripts/proposer.py after --)"
+run = "uv run --locked python scripts/proposer.py"
+
+[tasks.generer]
+description = "Generate the web images (AVIF) of the catalogue"
+run = "uv run --locked python scripts/generer.py"
+
+[tasks.revue]
+description = "Build the review sheet"
+run = "uv run --locked python scripts/revue.py"
+
+[tasks.doublons]
+description = "Find the duplicates among the source photographs"
+run = "uv run --locked python scripts/doublons.py"
+
+[tasks.planches-doublons]
+description = "Build the contact sheets and the review page of the duplicates"
+run = "uv run --locked python scripts/planches_doublons.py"
+
+[tasks.verifier-calibration]
+description = "Check the calibration pipeline with synthetic photographs"
+run = "uv run --locked python scripts/verifier_calibration.py"
