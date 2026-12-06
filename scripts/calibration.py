@@ -35,8 +35,10 @@ RESIDUAL_FAILURE_MM = 3.0
 LOW_SCALE = 1.0
 ZONE_INSET_MM = 1.2
 FLAT_LIMIT = 0.03
-# A dark card has more noise relative to its level. This offset (linear light) keeps the flat test usable on a dark card.
-DARK_OFFSET = 0.01
+# In linear light, read noise has a floor and shot noise grows with the square root of the signal.
+# Use a noise allowance below the level of a normally exposed grey card.
+DARK_NOISE_FLOOR = 0.035
+NOISE_REFERENCE_LEVEL = 0.18
 PAPER_RATIO_LIMIT = 0.75
 MINIMUM_CARD_AREA_MM2 = 1500
 CARD_ERODE_MM = 2.0
@@ -71,7 +73,9 @@ CARD_RATIO_RANGE = (0.12, 0.35)
 PAPER_NEUTRAL_LIMIT = 0.06
 PAPER_BLUE_LIMIT = 0.10
 INK_NEUTRAL_LIMIT = 0.15
-PAPER_CARD_LIMIT = 0.06
+# The warm paper target already differs from neutral by about 4 %. Allow a further 6 %
+# for neutral or slightly blue paper with optical brighteners.
+PAPER_CARD_LIMIT = 0.10
 
 
 @dataclass
@@ -387,7 +391,7 @@ def detect_sheet(original, layout=None):
         warnings.append(f"La feuille est petite dans la photographie ({scale:.2f} pixel par millimètre) : rapprochez-vous.")
     if focal is None:
         warnings.append("La photographie n’a pas de focale dans ses données EXIF (fichier recompressé ou réduit par une messagerie) : "
-                        "la taille d’une grande œuvre est moins précise et profondeur_millimetres ne peut pas corriger la taille.")
+                        "la taille d’une grande œuvre est moins précise.")
     elif focal_35mm < WIDE_FOCAL_35MM:
         warnings.append(f"Objectif ultra grand angle (focale équivalente de {focal_35mm} mm) : l’image est déformée. Utilisez l’objectif 1x.")
     return Sheet(variant, layout["variants"][variant], matrix, identifiers, residual, scale, original.width, original.height,
@@ -456,7 +460,8 @@ def measure_grey_card(original, sheet, layout, reference, forced=None):
     luminance = pixels @ LUMINANCE
     smooth = cv2.GaussianBlur(luminance, (0, 0), 0.6 * scale)
     gradient = np.hypot(cv2.Sobel(smooth, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(smooth, cv2.CV_32F, 0, 1, ksize=3)) / 8
-    variation = gradient / (smooth + DARK_OFFSET) * scale
+    noise_allowance = np.sqrt(DARK_NOISE_FLOOR ** 2 + NOISE_REFERENCE_LEVEL * smooth)
+    variation = gradient / np.maximum(smooth, noise_allowance) * scale
     valid = (pixels.max(axis=2) < CLIPPED_LEVEL) & (pixels.min(axis=2) > 0.0005)
     flat = ((variation < FLAT_LIMIT) & valid).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * round(0.75 * scale) + 1,) * 2)
@@ -473,9 +478,17 @@ def measure_grey_card(original, sheet, layout, reference, forced=None):
         else:
             candidates.append((area, index, level))
     if not candidates:
-        reason = ("La zone est aussi claire que le papier blanc : la carte grise n’est pas posée, ou un reflet la rend blanche. "
-                  "Si vous avez posé une carte, vérifiez qu’il s’agit de la carte grise, ni la blanche ni la noire."
-                  if bright else "Aucune surface grise uniforme dans la zone : la carte est cachée, trop dans l’ombre ou trop petite.")
+        # A large dark area can fail the flatness test even when the exposed paper passes it.
+        dark = (smooth < CARD_RATIO_RANGE[1] * paper_luminance).astype(np.uint8)
+        _, _, dark_statistics, _ = cv2.connectedComponentsWithStats(dark, connectivity=4)
+        if np.any(dark_statistics[1:, cv2.CC_STAT_AREA] >= MINIMUM_CARD_AREA_MM2 * scale ** 2):
+            reason = ("La zone contient une grande surface sombre, mais sa luminosité varie trop pour mesurer la carte. "
+                      "Vérifiez l’éclairage, les ombres et le bruit de la photographie.")
+        elif bright:
+            reason = ("La zone est aussi claire que le papier blanc : la carte grise n’est pas posée, ou un reflet la rend blanche. "
+                      "Si vous avez posé une carte, vérifiez qu’il s’agit de la carte grise.")
+        else:
+            reason = "Aucune surface grise uniforme dans la zone : la carte est cachée ou trop petite."
         raise ValueError(f"La carte grise n’est pas visible dans la zone prévue. {reason} "
                          "Posez la carte à plat dans le cadre « Posez ici la carte grise », sous la même lumière que l’œuvre.")
     candidates.sort(reverse=True)
@@ -641,14 +654,8 @@ def measure_work(calibration, layout, crop, image_size):
     millimetres nearer to the camera than the sheet.
     """
     geometry = rebuild_geometry(calibration, layout, image_size)
-    depth = float(calibration.get("profondeur_millimetres") or 0.0)
-    warnings = []
-    if depth and geometry.pose is None:
-        warnings.append("profondeur_millimetres est ignorée : la photographie n’a pas de focale (EXIF), la distance de l’appareil est inconnue. "
-                        "Posez la feuille au niveau de la face avant de l’œuvre.")
-        depth = 0.0
-    size, size_warnings = plane_size(geometry.plane(depth), crop)
-    warnings.extend(size_warnings)
+    depth = float(calibration.get("profondeur_millimetres") or 0.0) if geometry.pose is not None else 0.0
+    size, warnings = plane_size(geometry.plane(depth), crop)
     plan = layout["variants"][calibration["disposition"]]
     identifiers = calibration.get("marqueurs") or [marker["identifier"] for marker in plan["markers"]]
     uncertainty = size_uncertainty(plan, identifiers, geometry, depth, crop, calibration.get("bruit_pixels") or 0.5)
@@ -785,12 +792,14 @@ def calibrate(original, sheet, crop=None, catalogue=None, exposure=False, forced
     (`oil` false), the block gives the geometry only: the paper target of the catalogue stays the colour correction.
     """
     layout = layout or load_layout()
-    exposure = bool(exposure and oil)
     if not DEPTH_RANGE[0] <= depth <= DEPTH_RANGE[1]:
         raise ValueError(f"La profondeur doit être de {DEPTH_RANGE[0]:g} à {DEPTH_RANGE[1]:g} mm.")
     reference = sheet.plan["references"][REFERENCE]
     measure = measure_reference(original, sheet, layout, REFERENCE, forced)
     warnings = list(sheet.warnings) + measure["warnings"]
+    if exposure and not oil:
+        warnings.append("--exposition est réservée aux huiles. La couleur du papier suit la cible du catalogue.")
+    exposure = bool(exposure and oil)
     ratio = measure["level"]
     if not CARD_RATIO_RANGE[0] <= ratio <= CARD_RATIO_RANGE[1]:
         problem = (f"La carte est {ratio:.2f} fois aussi claire que le papier de la feuille ; une carte grise à 18 % donne environ 0,2 "
@@ -815,6 +824,10 @@ def calibrate(original, sheet, crop=None, catalogue=None, exposure=False, forced
         "taille_mesuree_cm": None,
         "incertitude_taille_pourcent": None,
     }
+    if depth and rebuild_geometry(block, layout, (original.width, original.height)).pose is None:
+        warnings.append("profondeur_millimetres est ignorée : la position de l’appareil ne peut pas être déterminée. "
+                        "Posez la feuille au niveau de la face avant de l’œuvre.")
+        block["profondeur_millimetres"] = 0.0
     if crop is not None:
         size, uncertainty, size_warnings = measure_work(block, layout, crop, (original.width, original.height))
         warnings.extend(size_warnings)

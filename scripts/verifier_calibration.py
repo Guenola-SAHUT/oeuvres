@@ -17,7 +17,7 @@ Special scenes check the limits:
 
 - a front face 30 mm in front of the sheet, with and without `profondeur_millimetres`,
 - a work of 150 x 80 cm next to one A4 sheet, with 4 and 3 markers, with and without a focal length,
-- a black card instead of the grey card (warning, and stop with the exposure option),
+- a black card or a grey card in shadow (warning, and stop with the exposure option),
 - a watercolour with the sheet in the frame (sheet hidden from the crop, size measured, paper target kept),
 - a tone curve that one gain cannot cancel (the residual warning of the paper and of the ink),
 - a colour that leaves the gamut of sRGB (a gain acts before the final clipping).
@@ -31,9 +31,11 @@ import argparse
 import struct
 import sys
 import time
+from contextlib import contextmanager
+from functools import partial
 
 from calibration import (
-    calibrate, compare_sizes, detect_sheet, fit_geometry, load_layout, measure_work, neutrality, project, rebuild_geometry,
+    calibrate, compare_sizes, detect_sheet, fit_geometry, load_layout, measure_reference, measure_work, neutrality, project, rebuild_geometry,
     sheet_scale, white_balance_gains,
 )
 from commun import (
@@ -91,6 +93,14 @@ class Check:
     def require(self, label, condition, detail=""):
         self.failures += not condition
         print(f"  {'ok  ' if condition else 'ÉCHEC'} {label}{(' : ' + detail) if detail else ''}")
+
+    @contextmanager
+    def scenario(self, name):
+        """Record errors from one scenario so the next scenario can run."""
+        try:
+            yield
+        except Exception as error:
+            self.require(name, False, f"{type(error).__name__} : {error}")
 
 
 def display_p3_profile():
@@ -297,6 +307,7 @@ def render_scene(scenario, painting, layout):
     corners_px = [((origin[0] + x) * resolution, (origin[1] + y) * resolution) for x, y in corners_mm]
     specular = ((origin[0] + centre[0] + 0.25 * card_width) * resolution, (origin[1] + centre[1] - 0.2 * card_height) * resolution), 3.0 * resolution
     card, coverage = card_layer(shape, corners_px, rng, specular, scenario.get("card_reflectance", CARD_REFLECTANCE))
+    card *= scenario.get("card_illumination", 1.0)
     plane = plane * (1 - coverage[..., None]) + card[..., None] * coverage[..., None]
     cast = np.array(scenario["cast"], np.float32)
 
@@ -531,7 +542,12 @@ def check_depth(painting, layout, catalogue, profile, check):
     save_photograph(render_scene(bare, painting, layout)[0], bare, profile)
     original = load_source(FOLDER / "sources" / "a4-face-avant-sans-focale.jpg")
     block_bare, warnings = calibrate(original, detect_sheet(original, layout), crop, catalogue, layout=layout, depth=30.0)
-    check.require("sans focale : la profondeur est ignorée et signalée", any("profondeur_millimetres est ignorée" in warning for warning in warnings))
+    check.require("sans focale : la profondeur est ignorée et signalée une fois",
+                  sum("profondeur_millimetres est ignorée" in warning for warning in warnings) == 1
+                  and block_bare["profondeur_millimetres"] == 0.0)
+    _, _, warnings = measure_work(block_bare, layout, crop, IMAGE_SIZE)
+    check.require("sans focale : la génération ne répète pas l’avertissement de profondeur",
+                  all("profondeur_millimetres" not in warning for warning in warnings))
 
 
 def check_large(painting, layout, catalogue, profile, check):
@@ -540,112 +556,130 @@ def check_large(painting, layout, catalogue, profile, check):
             "pose": (6, 3, 1.0), "work": (1500.0, 800.0), "sheet_position": "middle", "resolution": 2}
     for markers, hidden, seed in ((4, [], 21), (3, [3], 22)):
         scenario = dict(base, name=f"a4-grande-{markers}-marqueurs", hidden=hidden, seed=seed)
-        print(f"\n{scenario['name']} (œuvre de 150 x 80 cm, feuille A4 au milieu d’un grand côté, {markers} marqueurs)")
-        pixels, truth, _ = photograph(scenario, painting, layout, profile)
-        rng = np.random.default_rng(seed + 100)
-        crop = truth["work_corners"] + rng.uniform(-1, 1, (4, 2))
-        for focal in (None, FOCAL_35MM):
-            variant = dict(scenario, name=f"{scenario['name']}-{'focale' if focal else 'sans-focale'}", focal35=focal)
-            path = save_photograph(pixels, variant, profile)
-            original = load_source(path)
-            sheet = detect_sheet(original, layout)
-            block, warnings = calibrate(original, sheet, crop, catalogue, layout=layout)
-            errors = size_errors(block, truth)
-            label = f"{markers} marqueurs, {'avec' if focal else 'sans'} focale ({sheet.mode})"
-            if errors is None:
-                print(f"  {label} : aucune taille enregistrée. {warnings[-1][:150]}")
-            else:
-                print(f"  {label} : erreur {errors[0]:+.2%} × {errors[1]:+.2%}, incertitude {block['incertitude_taille_pourcent']:.2f} %")
-            if markers == 3 and not focal:
-                check.require(f"{label} : aucune taille enregistrée, avec la raison",
-                              errors is None and any("n’est pas mesurée" in warning for warning in warnings))
-            elif focal:
-                check.require(f"{label} : taille enregistrée", errors is not None)
-                check(f"{label} : erreur maximale", float(np.max(np.abs(errors))), SIZE_TOLERANCE)
-            else:
-                check.require(f"{label} : taille enregistrée", errors is not None)
-                limit = 2 * block["incertitude_taille_pourcent"] / 100
-                check(f"{label} : erreur maximale (deux écarts-types)", float(np.max(np.abs(errors))), limit)
-        del pixels
+        with check.scenario(scenario["name"]):
+            print(f"\n{scenario['name']} (œuvre de 150 x 80 cm, feuille A4 au milieu d’un grand côté, {markers} marqueurs)")
+            pixels, truth, _ = photograph(scenario, painting, layout, profile)
+            rng = np.random.default_rng(seed + 100)
+            crop = truth["work_corners"] + rng.uniform(-1, 1, (4, 2))
+            for focal in (None, FOCAL_35MM):
+                variant = dict(scenario, name=f"{scenario['name']}-{'focale' if focal else 'sans-focale'}", focal35=focal)
+                path = save_photograph(pixels, variant, profile)
+                original = load_source(path)
+                sheet = detect_sheet(original, layout)
+                block, warnings = calibrate(original, sheet, crop, catalogue, layout=layout)
+                errors = size_errors(block, truth)
+                label = f"{markers} marqueurs, {'avec' if focal else 'sans'} focale ({sheet.mode})"
+                if errors is None:
+                    print(f"  {label} : aucune taille enregistrée. {warnings[-1][:150]}")
+                else:
+                    print(f"  {label} : erreur {errors[0]:+.2%} × {errors[1]:+.2%}, incertitude {block['incertitude_taille_pourcent']:.2f} %")
+                if markers == 3 and not focal:
+                    check.require(f"{label} : aucune taille enregistrée, avec la raison",
+                                  errors is None and any("n’est pas mesurée" in warning for warning in warnings))
+                elif focal:
+                    check.require(f"{label} : taille enregistrée", errors is not None)
+                    check(f"{label} : erreur maximale", float(np.max(np.abs(errors))), SIZE_TOLERANCE)
+                else:
+                    check.require(f"{label} : taille enregistrée", errors is not None)
+                    limit = 2 * block["incertitude_taille_pourcent"] / 100
+                    check(f"{label} : erreur maximale (deux écarts-types)", float(np.max(np.abs(errors))), limit)
+            del pixels
 
 
-def check_black_card(painting, layout, catalogue, profile, check):
-    """A black card instead of the grey card: a warning, and a stop with the exposure option."""
-    scenario = {"name": "a4-carte-noire", "variant": "a4", "card": "calibrite-gray-balance-mini", "cast": (1.10, 1.0, 0.90),
-                "profile": "srgb", "format": "jpg", "pose": (4, 3, 0.5), "seed": 41, "card_reflectance": 0.03}
-    print(f"\n{scenario['name']} (carte à 3 % de réflectance au lieu de 18 %)")
-    pixels, truth, path = photograph(scenario, painting, layout, profile)
+def check_dark_card(painting, layout, catalogue, profile, check, shadow=False):
+    """Check that the level of a black card or a grey card in shadow prevents an exposure correction."""
+    label = "carte grise dans l’ombre" if shadow else "carte noire"
+    scenario = {
+        "name": "a4-carte-grise-ombre" if shadow else "a4-carte-noire",
+        "variant": "a4", "card": "calibrite-gray-balance-mini", "cast": (1.10, 1.0, 0.90),
+        "profile": "srgb", "format": "jpg", "pose": (4, 3, 0.5), "seed": 42 if shadow else 41,
+        "card_reflectance": CARD_REFLECTANCE if shadow else 0.03,
+        "card_illumination": 0.25 if shadow else 1.0,
+    }
+    print(f"\n{scenario['name']} ({label})")
+    pixels, _, path = photograph(scenario, painting, layout, profile)
     del pixels
     original = load_source(path)
     sheet = detect_sheet(original, layout)
-    block, warnings = calibrate(original, sheet, None, catalogue, layout=layout)
-    check.require("carte noire : avertissement", any("fois aussi claire que le papier" in warning for warning in warnings),
-                  next((warning[:80] for warning in warnings if "fois aussi" in warning), "aucun"))
+    measure = measure_reference(original, sheet, layout, "carte-grise")
+    print(f"  surface grise : {measure['area_mm2']:.0f} mm², rapport carte/papier : {measure['level']:.3f}")
+    _, warnings = calibrate(original, sheet, None, catalogue, layout=layout)
+    warning = next((warning for warning in warnings if "fois aussi claire que le papier" in warning), "")
+    check.require(f"{label} : avertissement sur le rapport carte/papier", bool(warning), warning)
     try:
         calibrate(original, sheet, None, catalogue, exposure=True, layout=layout)
-        check.require("carte noire avec --exposition : arrêt", False, "aucune erreur")
+        check.require(f"{label} avec --exposition : arrêt", False, "aucune erreur")
     except ValueError as error:
-        check.require("carte noire avec --exposition : arrêt", "--exposition" in str(error), str(error)[:80])
+        check.require(f"{label} avec --exposition : arrêt",
+                      "--exposition" in str(error) and "fois aussi claire que le papier" in str(error))
 
 
 def check_watercolour(painting, layout, catalogue, profile, check):
     """A watercolour with the sheet in the frame: the sheet is hidden from the crop, the size is measured, the paper target stays."""
     root = FOLDER / "sources"
-    for label, paper, tinted in (("papier crème", (238, 226, 198), True), ("papier blanc", (244, 242, 238), False)):
-        slug = "a4-aquarelle-creme" if tinted else "a4-aquarelle-blanche"
-        scenario = {"name": slug, "variant": "a4", "card": "calibrite-gray-balance-mini", "cast": (1.14, 1.0, 0.86),
-                    "profile": "srgb", "format": "jpg", "pose": (5, 3, 1.0), "seed": 51 if tinted else 52}
-        print(f"\n{scenario['name']} (aquarelle sur {label}, feuille dans l’image)")
-        work = watercolour_image(painting, paper)
-        pixels, truth = render_scene(scenario, work, layout)
-        path = save_photograph(pixels, scenario, profile)
-        del pixels
-        proposal, thumbnail_pixels, corners, estimate, _, outline, warnings = proposer.propose(path.name, "aquarelle", "essai", slug, root, catalogue)
-        found = "Vérifier le cadrage" in proposal["notes"][0]
-        print(f"  proposition : cadrage {'trouvé' if found else 'non trouvé'}, mode du blanc {proposal['white_reference']['mode']}, "
-              f"taille mesurée {proposal['calibration']['taille_mesuree_cm']} ± {proposal['calibration']['incertitude_taille_pourcent']} %")
-        check.require("aquarelle : la feuille est détectée", proposal["calibration"]["disposition"] == "a4")
-        check.require("aquarelle : la carte ne change pas la couleur (mode papier, aucune exposition)",
-                      proposal["white_reference"]["mode"] in ("papier", "aucune") and not proposal["calibration"]["exposition"])
-        # The artist sets the crop on the paper when the proposal finds none.
-        proposal["crop"] = [[round(float(x), 1), round(float(y), 1)] for x, y in truth["work_corners"]]
-        proposal["size_cm"] = [round(value, 1) for value in truth["work_cm"]]
-        original = load_source(path)
-        proposal.update(proposer.analysis(proposal, original, catalogue)[0])
-        proposal["calibration"], warnings = calibrate(original, detect_sheet(original, layout), np.array(proposal["crop"], float), catalogue,
-                                                      layout=layout, oil=False)
-        errors = size_errors(proposal["calibration"], truth)
-        check("aquarelle : largeur", errors[0], SIZE_TOLERANCE)
-        check("aquarelle : hauteur", errors[1], SIZE_TOLERANCE)
-        settings_path = FOLDER / "catalogue" / "essai" / f"{slug}.yaml"
-        settings_path.parent.mkdir(parents=True, exist_ok=True)
-        save_settings(settings_path, proposal)
-        load_settings(settings_path)
-        prepared = prepare(settings_path, root, catalogue)
-        pixels, report = correct(prepared, catalogue)
-        probe = revue.paper_probe(pixels)
-        target = np.array(catalogue["paper_target"], float)
-        error = float(np.max(np.abs(probe.mean(axis=0) / target - 1))) if len(probe) else 1.0
-        check(f"aquarelle : le papier atteint la cible du catalogue ({len(probe)} coins)", error, COLOUR_TOLERANCE)
-        flagged = any("teinté" in warning for warning in report["warnings"])
-        check.require("aquarelle : la carte grise contredit le papier teinté" if tinted else "aquarelle : la carte grise s’accorde avec le papier blanc",
-                      flagged == tinted, "; ".join(warning[:70] for warning in report["warnings"]))
-        # Refresh of the entry keeps the paper mode and measures the sheet again.
-        proposer.refresh(settings_path, root, catalogue)
-        refreshed = load_settings(settings_path)
-        check.require("aquarelle : --mettre-a-jour garde le mode papier et la taille mesurée",
-                      refreshed["white_reference"]["mode"] == "papier" and bool(refreshed["calibration"]["taille_mesuree_cm"]))
-        # A crop that contains the sheet is refused, as for an oil painting.
-        wide = dict(proposal, crop=[[0, 0], [IMAGE_SIZE[0] - 1, 0], [IMAGE_SIZE[0] - 1, IMAGE_SIZE[1] - 1], [0, IMAGE_SIZE[1] - 1]])
-        save_settings(settings_path, wide)
-        try:
-            prepare(settings_path, root, catalogue)
-            check.require("aquarelle : un cadrage qui contient la feuille est refusé", False, "aucune erreur")
-        except ValueError as error:
-            check.require("aquarelle : un cadrage qui contient la feuille est refusé", "contient la feuille" in str(error))
-        # The sheet never reaches the paper estimate of the proposal: with the sheet in the crop, no estimate is made.
-        contaminated = proposer.analysis(wide, original, catalogue, True)
-        check.require("aquarelle : aucune estimation du papier avec la feuille dans le cadrage", contaminated[1] is None)
+    for name, label, paper, tinted in (
+        ("creme", "papier crème", (238, 226, 198), True),
+        ("blanche", "papier blanc", (244, 242, 238), False),
+        ("bleutee", "papier légèrement bleuté", (242, 244, 247), False),
+    ):
+        slug = f"a4-aquarelle-{name}"
+        with check.scenario(slug):
+            scenario = {"name": slug, "variant": "a4", "card": "calibrite-gray-balance-mini", "cast": (1.14, 1.0, 0.86),
+                        "profile": "srgb", "format": "jpg", "pose": (5, 3, 1.0), "seed": 51 if tinted else 52}
+            print(f"\n{scenario['name']} (aquarelle sur {label}, feuille dans l’image)")
+            work = watercolour_image(painting, paper)
+            pixels, truth = render_scene(scenario, work, layout)
+            path = save_photograph(pixels, scenario, profile)
+            del pixels
+            options = proposer.Options(exposure=True)
+            proposal, _, _, _, _, _, warnings = proposer.propose(path.name, "aquarelle", "essai", slug, root, catalogue, options)
+            check.require("aquarelle : --exposition est signalée comme ignorée",
+                          any("--exposition est réservée aux huiles" in warning for warning in warnings))
+            found = "Vérifier le cadrage" in proposal["notes"][0]
+            print(f"  proposition : cadrage {'trouvé' if found else 'non trouvé'}, mode du blanc {proposal['white_reference']['mode']}, "
+                  f"taille mesurée {proposal['calibration']['taille_mesuree_cm']} ± {proposal['calibration']['incertitude_taille_pourcent']} %")
+            check.require("aquarelle : la feuille est détectée", proposal["calibration"]["disposition"] == "a4")
+            check.require("aquarelle : la carte ne change pas la couleur (mode papier, aucune exposition)",
+                          proposal["white_reference"]["mode"] in ("papier", "aucune") and not proposal["calibration"]["exposition"])
+            # The artist sets the crop on the paper when the proposal finds none.
+            proposal["crop"] = [[round(float(x), 1), round(float(y), 1)] for x, y in truth["work_corners"]]
+            proposal["size_cm"] = [round(value, 1) for value in truth["work_cm"]]
+            original = load_source(path)
+            proposal.update(proposer.analysis(proposal, original, catalogue)[0])
+            proposal["calibration"], warnings = calibrate(original, detect_sheet(original, layout), np.array(proposal["crop"], float), catalogue,
+                                                          layout=layout, oil=False)
+            errors = size_errors(proposal["calibration"], truth)
+            check("aquarelle : largeur", errors[0], SIZE_TOLERANCE)
+            check("aquarelle : hauteur", errors[1], SIZE_TOLERANCE)
+            settings_path = FOLDER / "catalogue" / "essai" / f"{slug}.yaml"
+            settings_path.parent.mkdir(parents=True, exist_ok=True)
+            save_settings(settings_path, proposal)
+            load_settings(settings_path)
+            prepared = prepare(settings_path, root, catalogue)
+            pixels, report = correct(prepared, catalogue)
+            probe = revue.paper_probe(pixels)
+            target = np.array(catalogue["paper_target"], float)
+            error = float(np.max(np.abs(probe.mean(axis=0) / target - 1))) if len(probe) else 1.0
+            check(f"aquarelle : le papier atteint la cible du catalogue ({len(probe)} coins)", error, COLOUR_TOLERANCE)
+            flagged = any("teinté" in warning for warning in report["warnings"])
+            check.require("aquarelle : la carte grise contredit le papier teinté" if tinted else "aquarelle : la carte grise s’accorde avec le papier blanc",
+                          flagged == tinted, "; ".join(warning[:70] for warning in report["warnings"]))
+            # Refresh of the entry keeps the paper mode and measures the sheet again.
+            proposer.refresh(settings_path, root, catalogue)
+            refreshed = load_settings(settings_path)
+            check.require("aquarelle : --mettre-a-jour garde le mode papier et la taille mesurée",
+                          refreshed["white_reference"]["mode"] == "papier" and bool(refreshed["calibration"]["taille_mesuree_cm"]))
+            # A crop that contains the sheet is refused, as for an oil painting.
+            wide = dict(proposal, crop=[[0, 0], [IMAGE_SIZE[0] - 1, 0], [IMAGE_SIZE[0] - 1, IMAGE_SIZE[1] - 1], [0, IMAGE_SIZE[1] - 1]])
+            save_settings(settings_path, wide)
+            try:
+                prepare(settings_path, root, catalogue)
+                check.require("aquarelle : un cadrage qui contient la feuille est refusé", False, "aucune erreur")
+            except ValueError as error:
+                check.require("aquarelle : un cadrage qui contient la feuille est refusé", "contient la feuille" in str(error))
+            # The sheet never reaches the paper estimate of the proposal: with the sheet in the crop, no estimate is made.
+            contaminated = proposer.analysis(wide, original, catalogue, True)
+            check.require("aquarelle : aucune estimation du papier avec la feuille dans le cadrage", contaminated[1] is None)
 
 
 def check_tone_curve(painting, layout, catalogue, profile, check):
@@ -654,17 +688,18 @@ def check_tone_curve(painting, layout, catalogue, profile, check):
         scenario = {"name": f"a4-courbe-{'forte' if strong else 'faible'}", "variant": "a4", "card": "calibrite-gray-balance-mini",
                     "cast": (1.10, 1.0, 0.90), "profile": "srgb", "format": "jpg", "pose": (4, 3, 0.5), "seed": 61 if strong else 62,
                     "curve": curve}
-        print(f"\n{scenario['name']} (courbe de tons {label} : exposants {curve})")
-        pixels, truth, path = photograph(scenario, painting, layout, profile)
-        del pixels
-        original = load_source(path)
-        sheet = detect_sheet(original, layout)
-        block, warnings = calibrate(original, sheet, None, catalogue, layout=layout)
-        residual = neutrality(original, sheet, sheet.plan["references"]["carte-grise"], white_balance_gains(np.array(block["couleur_carte"])))
-        print(f"  papier après les gains (rouge, vert, bleu) : {np.round(residual['paper'], 3).tolist()}, encre : {np.round(residual['ink'], 3).tolist()}")
-        fired = any("n’est pas neutre" in warning for warning in warnings)
-        check.require("courbe forte : l’avertissement de neutralité se déclenche" if strong else "courbe très faible : aucun avertissement de neutralité",
-                      fired == strong)
+        with check.scenario(scenario["name"]):
+            print(f"\n{scenario['name']} (courbe de tons {label} : exposants {curve})")
+            pixels, truth, path = photograph(scenario, painting, layout, profile)
+            del pixels
+            original = load_source(path)
+            sheet = detect_sheet(original, layout)
+            block, warnings = calibrate(original, sheet, None, catalogue, layout=layout)
+            residual = neutrality(original, sheet, sheet.plan["references"]["carte-grise"], white_balance_gains(np.array(block["couleur_carte"])))
+            print(f"  papier après les gains (rouge, vert, bleu) : {np.round(residual['paper'], 3).tolist()}, encre : {np.round(residual['ink'], 3).tolist()}")
+            fired = any("n’est pas neutre" in warning for warning in warnings)
+            check.require("courbe forte : l’avertissement de neutralité se déclenche" if strong else "courbe très faible : aucun avertissement de neutralité",
+                          fired == strong)
 
 
 def check_gamut(check):
@@ -774,7 +809,8 @@ def check_errors(painting, layout, catalogue, relative, check):
 
 
 SPECIAL = {
-    "profondeur": check_depth, "grande-oeuvre": check_large, "carte-noire": check_black_card,
+    "profondeur": check_depth, "grande-oeuvre": check_large, "carte-noire": check_dark_card,
+    "carte-grise-ombre": partial(check_dark_card, shadow=True),
     "aquarelle": check_watercolour, "courbe-de-tons": check_tone_curve,
 }
 
@@ -782,7 +818,7 @@ SPECIAL = {
 def main():
     parser = argparse.ArgumentParser(description="Vérifie la calibration sur des photographies synthétiques (dans ~/.cache/guenola-sahut-scratch/calibration/).")
     parser.add_argument("--scenario", action="append", help="Nom d’un scénario ou d’une vérification spéciale ("
-                        + ", ".join(list(SPECIAL) + ["gamme", "focale"]) + "). Par défaut, tous.")
+                        + ", ".join(list(SPECIAL) + ["gamme", "focale", "erreurs"]) + "). Par défaut, tous.")
     arguments = parser.parse_args()
     layout, catalogue = load_layout(), load_catalogue()
     painting, origin, relative = painting_image()
@@ -793,16 +829,21 @@ def main():
     for scenario in SCENARIOS:
         if chosen and scenario["name"] not in chosen:
             continue
-        check_scenario(scenario, painting, layout, catalogue, profile, check)
+        with check.scenario(scenario["name"]):
+            check_scenario(scenario, painting, layout, catalogue, profile, check)
     for name, function in SPECIAL.items():
         if not chosen or name in chosen:
-            function(painting, layout, catalogue, profile, check)
+            with check.scenario(name):
+                function(painting, layout, catalogue, profile, check)
     if not chosen or "gamme" in chosen:
-        check_gamut(check)
+        with check.scenario("gamme"):
+            check_gamut(check)
     if not chosen or "focale" in chosen:
-        check_pose_fallback(layout, check)
-    if not chosen:
-        check_errors(painting, layout, catalogue, relative, check)
+        with check.scenario("focale"):
+            check_pose_fallback(layout, check)
+    if not chosen or "erreurs" in chosen:
+        with check.scenario("erreurs"):
+            check_errors(painting, layout, catalogue, relative, check)
     print(f"\n{'Tout est conforme.' if not check.failures else str(check.failures) + ' vérification(s) en échec.'}")
     sys.exit(1 if check.failures else 0)
 

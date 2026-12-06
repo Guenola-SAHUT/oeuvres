@@ -281,7 +281,7 @@ def refresh(settings_path, root, catalogue, options=None):
     """Update source_sha256 and the values computed from the pixels of an existing entry.
 
     An entry with a calibration measures the sheet again: gains, scale, outline and measured size.
-    The depth of the entry (`profondeur_millimetres`) stays, unless the command line gives another.
+    If the camera position is known, the depth of the entry stays unless the command line gives another.
     """
     options = options or Options()
     settings = load_settings(settings_path)
@@ -342,7 +342,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--feuille", action="store_true", help="Exige la feuille de calibration dans la photographie.")
     group.add_argument("--sans-feuille", action="store_true", help="Ignore la feuille de calibration, même si elle est visible.")
-    parser.add_argument("--carte", choices=sorted(load_layout()["cards"]),
+    parser.add_argument("--carte", metavar="NOM",
                         help="Nom de la carte grise posée sur la feuille, si la détection se trompe.")
     parser.add_argument("--exposition", action=argparse.BooleanOptionalAction, default=None,
                         help="Fixe aussi l’exposition (huiles) : la carte grise prend le niveau card_level du catalogue. "
@@ -350,10 +350,15 @@ def main():
     parser.add_argument("--profondeur", type=float, metavar="MILLIMETRES",
                         help="Distance de la feuille à la face avant de l’œuvre, en millimètres (positive si la face avant est plus près "
                              "de l’appareil que la feuille). Corrige la taille mesurée. Sans cette option, une entrée existante garde sa valeur.")
+    parser.add_argument("--debug", action="store_true", help="Affiche la trace complète en cas d’erreur.")
     arguments = parser.parse_args()
     options = Options("required" if arguments.feuille else "never" if arguments.sans_feuille else "auto",
                       arguments.carte, arguments.exposition, arguments.profondeur)
     try:
+        if arguments.carte is not None:
+            cards = load_layout()["cards"]
+            if arguments.carte not in cards:
+                parser.error(f"Carte grise inconnue « {arguments.carte} ». Cartes acceptées : {', '.join(sorted(cards))}.")
         root, catalogue = source_root(), load_catalogue()
         if arguments.mettre_a_jour:
             for name in arguments.mettre_a_jour:
@@ -375,7 +380,17 @@ def main():
         print(write_preview(pixels, corners, filename, None, settings["painted_zone"], estimate, sheet, outline))
         for warning in warnings:
             print(f"attention : {warning}")
+    except cv2.error:
+        if arguments.debug:
+            raise
+        parser.exit(1, "Impossible d’analyser la photographie. Vérifiez le fichier, le cadrage et la feuille de calibration.\n")
+    except (AttributeError, ZeroDivisionError):
+        if arguments.debug:
+            raise
+        parser.exit(1, "Impossible de calculer la proposition. Vérifiez les réglages, le cadrage et la disposition de la feuille.\n")
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
+        if arguments.debug:
+            raise
         parser.exit(1, f"{error}\n")
 
 

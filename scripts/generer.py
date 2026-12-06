@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, AVIF_CHROMA, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, AVIF_CHROMA, catalogue_files, crop_corners, cv2, find_web_image, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
@@ -267,6 +267,7 @@ def generate(settings_path, root, catalogue):
 
 def main():
     parser = selection_parser("Génère les images web à partir des sources et du catalogue.")
+    parser.add_argument("--debug", action="store_true", help="Affiche la trace complète en cas d’erreur.")
     arguments = parser.parse_args()
     try:
         root = source_root()
@@ -279,7 +280,17 @@ def main():
             print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:
                 print(f"  attention : {warning}")
+    except cv2.error:
+        if arguments.debug:
+            raise
+        parser.exit(1, "Impossible de traiter la photographie. Vérifiez le fichier source et le cadrage.\n")
+    except (AttributeError, ZeroDivisionError):
+        if arguments.debug:
+            raise
+        parser.exit(1, "Impossible de générer l’image. Vérifiez les réglages, le cadrage et la disposition de la feuille.\n")
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
+        if arguments.debug:
+            raise
         parser.exit(1, f"{error}\n")
 
 
