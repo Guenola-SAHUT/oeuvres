@@ -1,19 +1,17 @@
 <h1 align="center"><a href="https://www.guenola-sahut.fr/">Guénola SAHUT</a> : œuvres</h1>
 
-Catalogue of the artwork of [Guénola SAHUT](https://www.guenola-sahut.fr/), painter: metadata of each work (title, technique, series, size) and the reproducible correction of its photograph (crop, perspective, white balance, levels). A script reads the original photographs, which stay outside the repository, applies the settings and writes the web sources used by the website and the identity.
+Catalogue of the artwork of [Guénola SAHUT](https://www.guenola-sahut.fr/), painter: metadata of each work (title, technique, series, size) and the reproducible correction of its photograph (crop, perspective, paper colour, lighting, white balance, levels). A script reads the original photographs, which stay outside the repository, applies the settings and writes the web sources used by the website and the identity.
 
-Status: prototype of the correction pipeline.
+Status: prototype of the correction pipeline. No correction is validated yet.
 
 Part of the [espace-de-travail](https://github.com/Guenola-SAHUT/espace-de-travail) of Guénola SAHUT.
 
 ## Set up the catalogue
 
-Install Python 3.12 or later and uv. Install the DejaVu Sans font for the review sheet. Open a shell at the repository root. Set the cache and temporary directory to a disk-backed location on this machine.
+Install Python 3.12 or later and uv. Install the DejaVu Sans font for the review sheet. Open a shell at the repository root. Set the cache directory to a disk-backed location on this machine. The scripts set `TMPDIR` to `~/.cache/guenola-sahut-scratch/tmp` for the temporary files of libvips.
 
 ```sh
 export UV_CACHE_DIR="$HOME/.cache/guenola-sahut-scratch/uv-cache"
-export TMPDIR="$HOME/.cache/guenola-sahut-scratch"
-mkdir -p "$TMPDIR"
 uv sync --locked
 ```
 
@@ -26,6 +24,26 @@ root = "/path/to/Site Internet"
 
 You can set `GUENOLA_SOURCES` to override this root. The `source` in each catalogue entry is a path relative to the root. The scripts open the source photographs for reading only.
 
+## What the correction does
+
+The correction removes what the camera or the light added. It does not change the painting: no added saturation, no stylistic grade. The steps run in this order.
+
+1. **Geometry.** The generator crops the photograph to the `crop` quadrilateral and straightens it. It resamples once. For a large source it first averages whole pixels by an integer factor (a box reduction, without interpolation), then it warps once at the output size.
+2. **Haze.** `black_point` removes a veil of light that is the same in the three channels. It acts in linear light. The black point maps to the `black_floor` level of the catalogue settings, so that the shadows keep their detail.
+3. **Colour, for watercolours and sanguines.** The generator estimates the paper, then maps it to the paper target colour of `catalogue/catalogue.yaml` with one gain per channel in linear light. A smooth roll-off compresses the highlights that the gain pushes above white. The review sheet warns when more than 0.5 % of the pixels exceed white. Pixels that the photograph already clipped to white take the paper colour, since they carry no colour. The generator warns when the gain exceeds `gain_limit`, which means an underexposed photograph.
+4. **Lighting, for watercolours and sanguines.** `flat_field` fits a polynomial surface to the paper pixels of the border, per channel, and removes the variation of that surface across the sheet. The paper pixels are bright, nearly neutral pixels that stay close to the local maximum. A multiplicative gain keeps the contrast of a stroke relative to the paper around it, so that pale strokes stay visible. If the paper covers fewer than three sides of the border, the generator makes no correction and says so.
+5. **Colour, for oil paintings.** An oil painting has no paper to measure. The white balance has three variants, which the review sheet shows side by side: `aucune` (unchanged), `douce` (half of the estimated correction) and `forte` (the whole estimated correction). The estimate is the geometric mean of two estimators: a white patch on the brightest near-neutral pixels and the shades of grey estimate with a norm of 6. The gain stays within a factor of 1.4. The artist chooses the variant.
+6. **Presentation, for watercolours and sanguines.** See the `presentation` field below.
+7. **Encoding.** sRGB JPEG, quality 90, 4:4:4 chroma, with a compact sRGB profile, an EXIF copyright and XMP rights. No other metadata stays. When the pipeline is the identity and the source is a small untagged sRGB JPEG, the generator copies the file without encoding it again and writes the same metadata.
+
+The conversion from an embedded colour profile to sRGB uses the relative colorimetric intent with black point compensation. The profiles of cameras and scanners are matrix profiles. The perceptual intent has no gamut mapping to offer for them, and the relative intent keeps the hues.
+
+Limits:
+
+- The estimate of the light for an oil painting can mistake a painted colour for a colour cast. For a nearly monochrome subject (for example an orange hull) it is wrong. The artist compares the variants with the physical work.
+- A paper that the photograph clipped to white keeps no information about its lighting.
+- A sheet with paper on one side only (a narrow bottom strip) gives no reliable surface. Use the `zone` mode with a rectangle, and accept that an uneven lighting stays.
+
 ## Propose and adjust a correction
 
 ```sh
@@ -34,18 +52,29 @@ uv run --locked python scripts/proposer.py \
   --technique huile --serie maroc --titre 'Place du marché'
 ```
 
-This command creates `catalogue/maroc/place-du-marche.yaml` for a new entry. For an existing entry, edit its settings file. The proposed crop follows a four-sided contour when all four edges have enough contrast. Inspect the proposal before you use it. A contour inside the artwork can look like an edge. On paper, the proposal requires similar light, uniform areas near two opposite edges before it suggests a white reference. Oil paints can look neutral under a colour cast. Use a known neutral area for an oil painting.
+This command creates `catalogue/maroc/place-du-marche.yaml` for a new entry and a preview in `~/.cache/guenola-sahut-scratch/revue/proposition/<slug>.jpg`. The preview shows the proposed crop in green, the white reference rectangle in red, the paper pixels that the paper estimate uses in red tint and the painted zone in blue.
+
+The proposer suggests a crop only when the outside of the contour is a plain, near-neutral background that is clearly different from the inside, and the four edges have contrast. Otherwise it keeps the full frame. A contour inside the artwork fails this test. Inspect the preview before you use the proposal.
+
+To refresh an existing entry, run `uv run --locked python scripts/proposer.py --mettre-a-jour catalogue/<series>/<slug>.yaml`. The command recomputes `source_sha256`, `painted_zone` (paper mode only) and `black_point`. It keeps every other field. The proposed `black_point` is the 0.1 percentile of the darkest channel of the pixels, at most `black_limit` of the catalogue settings.
 
 | Field | Value |
 | --- | --- |
 | `source` | Path relative to the source root. |
+| `source_sha256` | Fingerprint of the source. The generator stops when the source has another fingerprint. A file of at most 200 MB is hashed completely. For a larger file the fingerprint is the SHA-256 of the first 8 MB, the last 8 MB and the file size in bytes (eight bytes, big endian). |
 | `title`, `technique`, `series` | Display title, one of `huile`, `aquarelle` or `sanguine`, and the ASCII identifier of the series. Use lowercase words separated by hyphens for the series and file name. |
-| `size_cm` | Two dimensions in centimetres, in the order given in the source file name, or `null` if unknown. |
-| `crop` | Four `[x, y]` corners in source pixels: top left, top right, bottom right, bottom left. Coordinates start at zero and follow the source orientation after the EXIF rotation or flip. The generator estimates the output proportions from the mean lengths of opposite sides. |
-| `white_reference` | `null` preserves the white balance. Otherwise set `rectangle: [left, top, width, height]` in oriented source pixels. Set `strength` from 0 to 1. Use a neutral reference with detail in all three colour channels. The rectangle can be outside the crop. |
-| `black_point`, `white_point` | Input levels on a scale from 0 to 255. Use 0 and 255 to preserve the levels. The generator applies the same level mapping to the three channels after white balance. |
+| `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. |
+| `valide` | `false` until the artist validates the correction against the physical work. The generator writes to `images/` only when this value is `true`. |
+| `presentation` | `papier` or `image`. For a watercolour or a sanguine, `papier` keeps the paper and trims it to a uniform margin around the painted zone. The margin is `paper_margin` of the catalogue settings, as a fraction of the long side of the painted zone. It is the same for all works, and the paper edges inside it stay. A sheet that has less paper keeps what it has, and the generator warns. `image` crops to the painted zone. An oil painting always uses `image` and is cropped to the canvas. Change this line for one work, or change the default in the proposer for the whole catalogue. |
+| `crop` | Four `[x, y]` corners in source pixels: top left, top right, bottom right, bottom left, clockwise. Coordinates start at zero and follow the source orientation after the EXIF rotation or flip. For `papier`, the corners are the outline of the sheet. The generator rejects a list in another order and says so. The generator estimates the output proportions from the mean lengths of opposite sides. |
+| `painted_zone` | `null` or `[left, top, right, bottom]` as fractions of the sheet inside `crop`. The proposer computes it from the difference with the paper surface. |
+| `white_reference` | `mode` is `aucune` (no change), `papier` (watercolours and sanguines: the paper is estimated from the border), `zone` (watercolours and sanguines: the paper colour is the median of `rectangle: [left, top, width, height]` in oriented source pixels) or `variante` (oil paintings: `variante: aucune`, `douce` or `forte`, or three explicit linear `gains`). `strength` from 0 to 1 blends the correction with the identity. |
+| `flat_field` | `null` or `strength` from 0 to 1 (0 keeps the lighting), `degree` of the surface (1, 2 or 3) and an optional `region: [left, top, right, bottom]` as fractions of the output image, which replaces the border as the place of the paper pixels. |
+| `black_point`, `white_point` | Input levels on a scale from 0 to 255. Use 0 and 255 to preserve the levels. |
 | `rotation` | Optional clockwise rotation after the crop. Use `0`, `90`, `180` or `270`. Use the crop corners to straighten a tilted picture. |
 | `notes` | Record the changes and any doubts to check against the work. |
+
+The generator checks the keys of every settings file and stops with a message that names the unknown key and the closest valid key.
 
 ## Generate and review the images
 
@@ -54,9 +83,9 @@ uv run --locked python scripts/generer.py
 uv run --locked python scripts/revue.py
 ```
 
-Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes one sRGB JPEG per work to `images/<series>/<slug>.jpg`. It limits the long side to 2500 pixels, uses a quality setting of 90 and writes only the copyright in XMP metadata. It converts embedded colour profiles to sRGB and uses the source colour interpretation for untagged files. Perspective correction reads the crop at a bounded size. For large uncompressed TIFF scans with contiguous 8-bit RGB pixels, the loader reads the pixel data from a file mapping. Other TIFF layouts use the libvips decoder. Memory use depends on the strip or tile size of the file.
+Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.jpg` for review. It writes `images/<series>/<slug>.jpg` only for a work with `valide: true`. It limits the long side to 2500 pixels.
 
-The review sheet shows the source on the left and the generated image on the right, with the work title underneath. It is saved in `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. Check the signature, paper or canvas edges, and details in dark and light areas. The artist validates each correction against the physical work.
+The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the four corners and the spread between them. An oil painting shows the source and the three variants of the white balance, and marks the chosen one. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
 
 ## Find duplicates
 
@@ -64,7 +93,7 @@ The review sheet shows the source on the left and the generated image on the rig
 uv run --locked python scripts/doublons.py
 ```
 
-The report is saved in `~/.cache/guenola-sahut-scratch/revue/doublons.md`. The script reads supported raster formats and lists images larger than 150 MB without decoding them. It groups images by perceptual hash and aspect ratio. It ranks candidates by pixel area and uses file names to identify likely screenshots and collages. Verify the proposed source visually. Large changes in crop can hide a duplicate and similar compositions can match by chance.
+The report is saved in `~/.cache/guenola-sahut-scratch/revue/doublons.md`. The script reads supported raster formats. It hashes a large uncompressed TIFF through a file mapping, without decoding it. It skips a file only when its estimated decoded size is above 1.5 GB. It groups images by perceptual hash and aspect ratio. It ranks candidates by pixel area. For the same pixel area it prefers a lossless file (TIFF, PNG) to a JPEG file. It uses file names to identify likely screenshots and collages. Verify the proposed source visually. Large changes in crop can hide a duplicate and similar compositions can match by chance.
 
 ## About
 

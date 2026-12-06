@@ -1,0 +1,29 @@
+source: Huile/Bazar/DSC_0015.JPG
+source_sha256: f1b370a9a7737f0857cd7ac333db9633566042afa9c424cb7bde0b593093984f
+title: Enfant au jardin
+technique: huile
+series: jardins
+size_cm: null
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2348
+  - 0
+- - 2348
+  - 2387
+- - 0
+  - 2387
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: douce
+flat_field: null
+black_point: 24
+white_point: 255
+rotation: 0
+notes:
+- 'Le bleu des zones claires domine un peu (gain de bleu d’environ 0,9). Variante proposée : douce. À
+  comparer avec l’œuvre.'

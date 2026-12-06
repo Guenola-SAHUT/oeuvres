@@ -1,92 +1,195 @@
-"""Generate web images from the catalogue."""
+"""Generate web images from the catalogue.
 
+Every image goes to the scratch review folder. Only a work with `valide: true` also goes
+to `images/`.
+"""
+
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    COPYRIGHT, catalogue_files, crop_corners, cv2, load_settings, load_source,
-    np, output_path, pyvips, rectangle, selection_parser, source_path, source_root, thumbnail, to_srgb,
+    GENERATED, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
+    oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
+    source_path, source_root, thumbnail, to_srgb,
 )
+from correction import decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
+from geometrie import FULL_WINDOW, is_axis_aligned, output_size, rectify, sheet_size
+from metadonnees import write_metadata
 
 
-WEB_LIMIT = 2500
+@dataclass
+class Prepared:
+    """A work after the geometry step and before the colour correction."""
+    path: Path
+    settings: dict
+    source: Path
+    pixels: np.ndarray
+    window: tuple
+    margin_pixels: float
+    reference: np.ndarray | None
+    passthrough: bool
+    warnings: list = field(default_factory=list)
 
 
-def rectify(image, corners):
-    left, top = np.floor(corners.min(axis=0)).astype(int).tolist()
-    right, bottom = np.ceil(corners.max(axis=0)).astype(int).tolist()
-    region = image.crop(left, top, right - left + 1, bottom - top + 1)
-    region = to_srgb(region)
-    if corners.tolist() == (np.array(rectangle(region.width, region.height)) + [left, top]).tolist():
-        return region.thumbnail_image(WEB_LIMIT, size="down", no_rotate=True)
-
-    top_edge, right_edge, bottom_edge, left_edge = np.linalg.norm(corners - np.roll(corners, -1, axis=0), axis=1)
-    width = (top_edge + bottom_edge) / 2 + 1
-    height = (left_edge + right_edge) / 2 + 1
-    scale = min(1, WEB_LIMIT / max(width, height))
-    width, height = max(2, round(width * scale)), max(2, round(height * scale))
-
-    # Bound the number of source pixels that a projective transform can access at random.
-    reduction = min(1, 1.25 * WEB_LIMIT / max(region.width, region.height))
-    reduced_corners = (corners - [left, top] + 0.5) * reduction - 0.5
-    region = region.resize(reduction).copy_memory()
-    mapping = cv2.getPerspectiveTransform(np.float32(rectangle(width, height)), reduced_corners.astype(np.float32))
-    horizontal, vertical = pyvips.Image.xyz(width, height).bandsplit()
-    mapped_horizontal, mapped_vertical, denominator = (
-        horizontal * horizontal_term + vertical * vertical_term + offset
-        for horizontal_term, vertical_term, offset in mapping.tolist()
-    )
-    coordinates = (mapped_horizontal / denominator).bandjoin(mapped_vertical / denominator)
-    return region.mapim(coordinates, extend="copy")
+def painted_window(settings, corners, catalogue):
+    """Return the window of the sheet to keep, as fractions, and the margin in output units of the sheet."""
+    zone = settings["painted_zone"]
+    if zone is None:
+        return FULL_WINDOW, 0.0, []
+    left, top, right, bottom = zone
+    if settings["presentation"] == "image":
+        return tuple(zone), 0.0, []
+    sheet_width, sheet_height = sheet_size(corners)
+    margin = catalogue["paper_margin"] * max((right - left) * sheet_width, (bottom - top) * sheet_height)
+    window = (left - margin / sheet_width, top - margin / sheet_height, right + margin / sheet_width, bottom + margin / sheet_height)
+    # A side is short when the sheet holds less than half of the standard margin there.
+    available = (left * sheet_width, top * sheet_height, (1 - right) * sheet_width, (1 - bottom) * sheet_height)
+    short = [name for name, space in zip(("gauche", "haut", "droite", "bas"), available) if space < margin / 2]
+    warnings = [f"Marge de papier inférieure à la moitié de la norme ({', '.join(short)}) : la feuille n’offre pas plus de papier."] if short else []
+    window = tuple(min(1.0, max(0.0, value)) for value in window)
+    return window, margin, warnings
 
 
-def white_balance(image, reference):
-    if reference is None:
-        return [1.0, 1.0, 1.0]
+def reference_colour(image, reference):
     left, top, width, height = reference["rectangle"]
-    strength = reference["strength"]
     if not (0 <= left < left + width <= image.width and 0 <= top < top + height <= image.height):
         raise ValueError("La référence de blanc doit être dans la source.")
-    if not 0 <= strength <= 1:
-        raise ValueError("La force de la balance des blancs doit être comprise entre 0 et 1.")
     patch = to_srgb(image.crop(left, top, width, height)).thumbnail_image(128, size="down", no_rotate=True)
     sample = np.median(patch.numpy(), axis=(0, 1))
     if sample.min() <= 0 or sample.max() >= 255:
         raise ValueError("La référence de blanc contient un canal médian saturé.")
-    luminance = sample @ np.array([0.2126, 0.7152, 0.0722])
-    return (1 + strength * (luminance / sample - 1)).tolist()
+    return decode(sample.astype(np.uint8))
 
 
-def generate(settings_path, root):
+def is_identity(settings, window):
+    reference = settings["white_reference"]
+    flat = settings["flat_field"]
+    colour_free = reference["mode"] == "aucune" or (
+        reference["mode"] == "variante" and reference["variante"] == "aucune" and not reference.get("gains"))
+    return (colour_free and not (flat and flat["strength"] > 0) and settings["black_point"] == 0
+            and settings["white_point"] == 255 and not settings["rotation"] and window == FULL_WINDOW)
+
+
+def can_pass_through(source, header, settings, window, limit):
+    """Tell whether the source file can be copied without encoding it again.
+
+    The pipeline must be the identity and the source must already be a small sRGB JPEG
+    without rotation. Copying avoids a generation of JPEG compression.
+    """
+    return (is_identity(settings, window) and source.suffix.lower() in (".jpg", ".jpeg")
+            and header.bands == 3 and header.format == "uchar" and not header.get_typeof("icc-profile-data")
+            and (not header.get_typeof("orientation") or header.get("orientation") == 1)
+            and max(header.width, header.height) <= limit
+            and settings["crop"] == rectangle(header.width, header.height))
+
+
+def prepare(settings_path, root, catalogue):
     settings = load_settings(settings_path)
     source = source_path(root, settings["source"])
+    if source_digest(source) != settings["source_sha256"]:
+        raise ValueError(f"{settings_path} : la source a changé depuis l’ancrage (source_sha256). "
+                         "Vérifiez le fichier, puis lancez python scripts/proposer.py --mettre-a-jour.")
+    limit = catalogue["size_limit"]
     original = load_source(source)
     corners = crop_corners(settings["crop"], original.width, original.height)
-    gain = white_balance(original, settings["white_reference"])
-    black, white = settings["black_point"], settings["white_point"]
-    if not 0 <= black < white <= 255:
-        raise ValueError("Les points noir et blanc doivent être croissants, entre 0 et 255.")
-    rotation = settings.get("rotation") or 0
-    if rotation not in (0, 90, 180, 270):
-        raise ValueError("La rotation doit être de 0, 90, 180 ou 270 degrés.")
-    scale = 255 / (white - black)
-    if settings["crop"] == rectangle(original.width, original.height):
-        corrected = thumbnail(source, WEB_LIMIT)
+    window, margin, warnings = painted_window(settings, corners, catalogue)
+    reference = settings["white_reference"]
+    colour = reference_colour(original, reference) if reference["mode"] == "zone" else None
+    header = pyvips.Image.new_from_file(source)
+    passthrough = can_pass_through(source, header, settings, window, limit)
+    if window == FULL_WINDOW and settings["crop"] == rectangle(original.width, original.height):
+        pixels = thumbnail(source, limit).numpy()
     else:
-        corrected = rectify(original, corners)
-    corrected = corrected.rot(f"d{int(rotation)}").linear([scale * channel for channel in gain], -black * scale).rint().cast("uchar")
-    corrected.set_type(pyvips.GValue.blob_type, "xmp-data", COPYRIGHT)
-    destination = output_path(settings_path, settings)
+        pixels = rectify(original, corners, window, limit)
+    rotation = settings["rotation"]
+    if rotation:
+        pixels = np.ascontiguousarray(np.rot90(pixels, -rotation // 90))
+    height, width = pixels.shape[:2]
+    size = settings["size_cm"]
+    if size is not None and oriented_size(size, width, height) != list(size):
+        raise ValueError(f"{settings_path} : size_cm est dans l’ordre inverse de l’image ({width} × {height} pixels). "
+                         f"Écrivez {oriented_size(size, width, height)}.")
+    return Prepared(settings_path, settings, source, pixels, window, margin, colour, passthrough, warnings)
+
+
+def correct(prepared, catalogue, variant=None):
+    """Return the corrected 8-bit pixels and a report of the correction."""
+    settings = prepared.settings
+    report = {"warnings": list(prepared.warnings)}
+    if is_identity(settings, prepared.window) and variant in (None, "aucune"):
+        return prepared.pixels, report
+    linear = levels(decode(prepared.pixels), settings["black_point"], settings["white_point"], catalogue["black_floor"])
+    reference = settings["white_reference"]
+    mode, strength = reference["mode"], reference["strength"]
+    flat = settings["flat_field"] or {"strength": 0, "degree": 2, "region": None}
+    limit = catalogue["gain_limit"]
+    gain = np.ones(3, dtype=np.float32)
+    if mode in ("papier", "zone"):
+        target = np.array([linear_level(value) for value in catalogue["paper_target"]], dtype=np.float32)
+        gain, details = paper_gain(linear, target, strength, flat["strength"], flat["degree"], prepared.reference, limit, flat["region"])
+        report["warnings"].extend(details.pop("warnings"))
+        report.update(details)
+    elif mode == "variante" or variant is not None:
+        name = variant or reference["variante"]
+        if variant is None and reference.get("gains"):
+            gain = np.array(reference["gains"], dtype=np.float32)
+        elif name != "aucune":
+            gain = variant_gain(linear, catalogue["variants"][name] * (strength if variant is None else 1))
+        report["variant"] = name
+    linear = linear * gain
+    if mode in ("papier", "zone") and strength >= 0.999:
+        # Pixels that the photograph clipped to white carry no colour. They are paper highlights
+        # and take the colour of the paper, so that a clipped corner shows no colour cast.
+        clipped_white = np.clip((decode(prepared.pixels).min(axis=2) - 0.94) / 0.045, 0, 1)[..., None]
+        linear = linear * (1 - clipped_white) + target * clipped_white
+    peak = float(np.max(gain))
+    # A pixel that the photograph already clipped to white stays white. Only the other pixels count.
+    over = (linear > 1).any(axis=2) & (prepared.pixels.max(axis=2) < 252)
+    report["clipped"] = float(over.mean())
+    if report["clipped"] > 0.005:
+        report["warnings"].append(f"{report['clipped']:.1%} des pixels dépassent le blanc après le gain et sont adoucis dans les hautes lumières.")
+    if peak > 1:
+        linear = roll_off(linear, catalogue["highlight_knee"])
+    return encode(linear), report
+
+
+def encode_jpeg(pixels, quality):
+    image = pyvips.Image.new_from_array(pixels, interpretation="srgb")
+    data = image.jpegsave_buffer(Q=quality, subsample_mode="off", optimize_coding=True, strip=True)
+    return write_metadata(data)
+
+
+def write_file(destination, data):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=destination.parent, suffix=".jpg", delete=False) as temporary:
         staged = Path(temporary.name)
+        temporary.write(data)
     try:
-        corrected.jpegsave(staged, Q=90, subsample_mode="off", optimize_coding=True, keep=pyvips.ForeignKeep.XMP)
         staged.chmod(0o644)
         staged.replace(destination)
     finally:
         staged.unlink(missing_ok=True)
-    return destination
+
+
+def generate(settings_path, root, catalogue):
+    prepared = prepare(settings_path, root, catalogue)
+    settings = prepared.settings
+    if prepared.passthrough:
+        data = write_metadata(prepared.source.read_bytes())
+        report = {"warnings": list(prepared.warnings), "passthrough": True}
+    else:
+        pixels, report = correct(prepared, catalogue)
+        data = encode_jpeg(pixels, catalogue["jpeg_quality"])
+    destinations = [scratch_path(settings_path, settings)]
+    final = output_path(settings_path, settings)
+    if settings["valide"]:
+        destinations.append(final)
+    elif final.exists():
+        report["warnings"].append(f"{final} existe pour une œuvre qui n’est pas validée.")
+    for destination in destinations:
+        write_file(destination, data)
+    return destinations, report
 
 
 def main():
@@ -94,11 +197,16 @@ def main():
     arguments = parser.parse_args()
     try:
         root = source_root()
+        catalogue = load_catalogue()
         paths = catalogue_files(arguments.settings)
         if not paths:
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
-            print(generate(path, root))
+            destinations, report = generate(path, root, catalogue)
+            print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations)
+                  + (" (copie sans réencodage)" if report.get("passthrough") else ""))
+            for warning in report["warnings"]:
+                print(f"  attention : {warning}")
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
         parser.exit(1, f"{error}\n")
 

@@ -1,12 +1,25 @@
-"""Propose catalogue settings for one source."""
+"""Propose catalogue settings for one source, or refresh the computed values of an entry."""
 
 import argparse
 import re
+from pathlib import Path
 
-from commun import REPOSITORY, TECHNIQUES, cv2, load_source, np, pyvips, rectangle, slug, source_path, source_root, thumbnail, yaml
+from commun import (
+    REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
+    pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
+)
+from correction import black_point_proposal, decode, paper_surface, painted_zone, reliable_sides
+from geometrie import FULL_WINDOW, rectify, sheet_size
 
 
 SIZE_PATTERN = re.compile(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)(?!\d)", re.IGNORECASE)
+PREVIEW = REVIEW / "proposition"
+ANALYSIS_SIZE = 1000
+MINIMUM_CONTRAST = 12
+BACKGROUND_DISTANCE = 30
+BACKGROUND_SATURATION = 0.30
+BACKGROUND_SPREAD = 22
+OUTSIDE_SHARE = 0.004
 
 
 def order_corners(points):
@@ -33,8 +46,40 @@ def edge_contrast(grey, corners):
     return min(contrasts)
 
 
-def detect_crop(grey):
-    height, width = grey.shape
+def outside_is_background(pixels, corners):
+    """Tell whether the area outside a quadrilateral is a plain wall or table, unlike the inside.
+
+    The outside must be near-neutral (low saturation) and uniform, and its median colour
+    must differ clearly from the median colour of the strip just inside the quadrilateral.
+    A contour inside the artwork fails this test, since the outside is then painted.
+    """
+    height, width = pixels.shape[:2]
+    inside_mask = cv2.fillConvexPoly(np.zeros((height, width), np.uint8), corners.astype(np.int32), 1)
+    thickness = max(3, round(min(height, width) * 0.015))
+    kernel = np.ones((2 * thickness + 1, 2 * thickness + 1), np.uint8)
+    outside_mask = cv2.dilate(inside_mask, kernel) == 0
+    strip = (inside_mask == 1) & (cv2.erode(inside_mask, kernel) == 0)
+    # Skip the pixels that touch the quadrilateral, where the blur of the edge and the shadow are.
+    outside = cv2.erode(outside_mask.astype(np.uint8), np.ones((3, 3), np.uint8)) == 1
+    if outside.mean() < OUTSIDE_SHARE or strip.sum() < 20 or outside.sum() < 20:
+        return False
+    outside_pixels, inside_pixels = pixels[outside].astype(float), pixels[strip].astype(float)
+    median_outside, median_inside = np.median(outside_pixels, axis=0), np.median(inside_pixels, axis=0)
+    saturation = (median_outside.max() - median_outside.min()) / max(1.0, median_outside.max())
+    spread = np.median(np.abs(outside_pixels.mean(axis=1) - np.median(outside_pixels.mean(axis=1))))
+    distance = np.linalg.norm(median_outside - median_inside)
+    return saturation <= BACKGROUND_SATURATION and spread <= BACKGROUND_SPREAD and distance >= BACKGROUND_DISTANCE
+
+
+def detect_crop(pixels):
+    """Return the corners of the artwork and whether they are trusted.
+
+    A crop is proposed only when the contour is a convex quadrilateral with contrast on
+    its four edges and a plain, near-neutral background outside it. Otherwise the whole
+    frame is returned.
+    """
+    height, width = pixels.shape[:2]
+    grey = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
     edges = cv2.Canny(cv2.GaussianBlur(grey, (5, 5), 0), 35, 100)
     edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
@@ -44,96 +89,144 @@ def detect_crop(grey):
         polygon = cv2.approxPolyDP(contour, 0.02 * cv2.arcLength(contour, True), True)
         if len(polygon) == 4 and cv2.isContourConvex(polygon):
             corners = order_corners(polygon[:, 0, :])
-            if edge_contrast(grey, corners) >= 12:
+            top, right = corners[1] - corners[0], corners[2] - corners[1]
+            if (top[0] > abs(top[1]) and right[1] > abs(right[0]) and edge_contrast(grey, corners) >= MINIMUM_CONTRAST
+                    and outside_is_background(pixels, corners)):
                 return corners, True
     return np.array(rectangle(width, height)), False
 
 
-def paper_reference(pixels):
-    height, width = pixels.shape[:2]
-    side = max(5, round(min(width, height) * 0.04))
-    candidates = []
-    for horizontal in (True, False):
-        length, depth = (width, height) if horizontal else (height, width)
-        for near_edge in (True, False):
-            across = max(1, side // 2) if near_edge else depth - side - max(1, side // 2)
-            if across < 0:
-                continue
-            for position in (0.25, 0.5, 0.75):
-                along = round(length * position - side / 2)
-                left, top = (along, across) if horizontal else (across, along)
-                patch = pixels[top:top + side, left:left + side]
-                if patch.shape[:2] != (side, side):
-                    continue
-                lower, centre, upper = np.percentile(patch, [10, 50, 90], axis=(0, 1))
-                if 175 <= centre.min() and centre.max() <= 249 and np.ptp(centre) <= 23 and (upper - lower).max() <= 6:
-                    candidates.append((horizontal, near_edge, centre, [left, top, side, side]))
-    for horizontal, near_edge, centre, box in candidates:
-        if any(other_axis == horizontal and other_edge != near_edge and np.max(np.abs(centre - other)) <= 8
-               for other_axis, other_edge, other, _ in candidates):
-            return box
-    return None
+def write_preview(pixels, corners, name, reference=None, zone=None, paper=None):
+    """Save the thumbnail with the crop (green), the white reference (red) and the painted zone (blue)."""
+    PREVIEW.mkdir(parents=True, exist_ok=True)
+    canvas = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR).copy()
+    height, width = canvas.shape[:2]
+    if paper is not None:
+        mask = cv2.resize(paper.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST) == 1
+        canvas[mask] = (0.5 * canvas[mask] + 0.5 * np.array([0, 0, 255])).astype(np.uint8)
+    cv2.polylines(canvas, [np.rint(corners).astype(np.int32)], True, (0, 200, 0), 3)
+    if reference is not None:
+        left, top, box_width, box_height = reference
+        cv2.rectangle(canvas, (left, top), (left + box_width, top + box_height), (0, 0, 255), 3)
+    if zone is not None:
+        quad = np.array(corners, dtype=np.float32)
+        centre_x, centre_y = zone[0], zone[1]
+        mapping = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad)
+        points = cv2.perspectiveTransform(np.float32([[[zone[0], zone[1]], [zone[2], zone[1]], [zone[2], zone[3]], [zone[0], zone[3]]]]), mapping)
+        cv2.polylines(canvas, [np.rint(points[0]).astype(np.int32)], True, (255, 120, 0), 2)
+    destination = PREVIEW / f"{name}.jpg"
+    cv2.imwrite(str(destination), canvas, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    return destination
 
 
-def propose(relative, technique, series, title, root):
+def analysis(settings, original, catalogue):
+    """Compute the values that depend on the pixels: black point and painted zone.
+
+    Return a dictionary of settings values and the paper mask used for the zone.
+    """
+    corners = np.array(settings["crop"], dtype=np.float32)
+    sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
+    values, paper = {}, None
+    if settings["technique"] == "huile":
+        values["black_point"] = black_point_proposal(sheet, catalogue["black_limit"])
+        return values, paper
+    if settings["white_reference"]["mode"] != "papier" or (settings["flat_field"] or {}).get("region"):
+        # Without a reliable paper estimate, or with a region that refers to the output image,
+        # the painted zone stays as the artist set it.
+        return {"painted_zone": settings["painted_zone"]}, paper
+    estimate = paper_surface(decode(sheet), 2)
+    if estimate is None or reliable_sides(estimate) < 3:
+        values.update(painted_zone=None, white_reference={"mode": "aucune", "strength": 1}, flat_field=None)
+        return values, paper
+    values["painted_zone"] = painted_zone(sheet)
+    paper = estimate["mask"]
+    return values, paper
+
+
+def propose(relative, technique, series, title, root, catalogue):
     path = source_path(root, relative)
-    source = load_source(path)
-    pixels = thumbnail(path, 1000).numpy()
+    original = load_source(path)
+    pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
     height, width = pixels.shape[:2]
-    grey = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
-    corners, found = detect_crop(grey)
-    notes = ["Vérifier le cadrage proposé sur la photographie." if found else "Contour incertain. Le cadrage conserve toute la source."]
-    scale = np.array([source.width - 1, source.height - 1]) / [max(1, width - 1), max(1, height - 1)]
+    corners, found = detect_crop(pixels)
+    notes = ["Vérifier le cadrage proposé sur la photographie." if found else
+             "Aucun contour net avec un fond uni. Le cadrage conserve toute la source."]
+    scale = np.array([original.width - 1, original.height - 1]) / [max(1, width - 1), max(1, height - 1)]
     crop = np.rint(corners * scale).astype(int).tolist()
-    reference = None
-    if technique == "huile":
-        notes.append("Balance des blancs inchangée. Aucun repère neutre vérifié.")
-    else:
-        box = paper_reference(pixels)
-        if box is None:
-            notes.append("Les bords ne donnent pas de repère de papier fiable. Balance des blancs inchangée.")
-        else:
-            left, top, box_width, box_height = box
-            start = np.rint([left, top] * scale).astype(int)
-            end = np.rint([left + box_width, top + box_height] * scale).astype(int)
-            reference = {"rectangle": [*start.tolist(), *(end - start).tolist()], "strength": 0.25}
-            notes.append("Vérifier que le rectangle correspond à du papier non peint et que sa teinte est neutre.")
-
-    mask = cv2.fillConvexPoly(np.zeros_like(grey), corners.astype(np.int32), 255)
-    painted_pixels = pixels[mask != 0]
-    black = min(4, int(np.percentile(painted_pixels.min(axis=1), 0.05)))
-    white = max(252, int(np.ceil(np.percentile(painted_pixels.max(axis=1), 99.95))))
-    if technique != "huile":
-        black, white = 0, 255
     match = SIZE_PATTERN.search(path.stem)
     size = [float(value.replace(",", ".")) for value in match.groups()] if match else None
-    return {
-        "source": relative, "title": title, "technique": technique, "series": series,
-        "size_cm": size, "crop": crop, "white_reference": reference,
-        "black_point": black, "white_point": white, "rotation": 0, "notes": notes,
+    oil = technique == "huile"
+    settings = {
+        "source": relative, "source_sha256": source_digest(path), "title": title, "technique": technique,
+        "series": series, "size_cm": size, "valide": False, "presentation": "image" if oil else "papier",
+        "crop": crop, "painted_zone": None,
+        "white_reference": {"mode": "variante", "strength": 1, "variante": "aucune"} if oil
+        else {"mode": "papier", "strength": 1},
+        "flat_field": None if oil else {"strength": 1, "degree": 2},
+        "black_point": 0, "white_point": 255, "rotation": 0, "notes": notes,
     }
+    if oil:
+        notes.append("Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.")
+    values, paper = analysis(settings, original, catalogue)
+    settings.update(values)
+    if not oil and settings["white_reference"]["mode"] == "aucune":
+        notes.append("Les bords ne donnent pas assez de papier. Aucune correction du papier.")
+    if size:
+        settings["size_cm"] = oriented_size(size, *sheet_size(np.array(crop, dtype=np.float32)))
+    return settings, pixels, corners, paper
+
+
+def refresh(settings_path, root, catalogue):
+    """Update source_sha256 and the values computed from the pixels of an existing entry."""
+    settings = load_settings(settings_path)
+    path = source_path(root, settings["source"])
+    settings["source_sha256"] = source_digest(path)
+    original = load_source(path)
+    values, paper = analysis(settings, original, catalogue)
+    for key in ("painted_zone", "black_point"):
+        if key in values:
+            settings[key] = values[key]
+    if "white_reference" in values:
+        print(f"{settings_path.stem} : les bords ne donnent pas assez de papier. Vérifiez white_reference et flat_field.")
+    save_settings(settings_path, settings)
+    pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
+    scale = np.array(pixels.shape[1::-1]) - 1
+    corners = np.array(settings["crop"], dtype=np.float32) * scale / [original.width - 1, original.height - 1]
+    reference = settings["white_reference"].get("rectangle")
+    if reference:
+        factor = (scale / [original.width - 1, original.height - 1])
+        reference = [round(reference[0] * factor[0]), round(reference[1] * factor[1]), round(reference[2] * factor[0]), round(reference[3] * factor[1])]
+    return write_preview(pixels, corners, settings_path.stem, reference, settings["painted_zone"], paper)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Propose un cadrage, une référence de blanc et des niveaux par œuvre.")
-    parser.add_argument("source", help="Chemin relatif au dossier des sources.")
-    parser.add_argument("--technique", required=True, choices=TECHNIQUES)
-    parser.add_argument("--serie", required=True)
-    parser.add_argument("--titre", required=True)
+    parser = argparse.ArgumentParser(description="Propose un cadrage, des réglages de couleur et des niveaux par œuvre.")
+    parser.add_argument("source", nargs="?", help="Chemin relatif au dossier des sources.")
+    parser.add_argument("--technique", choices=TECHNIQUES)
+    parser.add_argument("--serie")
+    parser.add_argument("--titre")
+    parser.add_argument("--mettre-a-jour", nargs="+", metavar="YAML",
+                        help="Recalcule source_sha256, painted_zone et black_point de fichiers existants.")
     arguments = parser.parse_args()
     try:
-        series = slug(arguments.serie)
-        filename = slug(arguments.titre)
+        root, catalogue = source_root(), load_catalogue()
+        if arguments.mettre_a_jour:
+            for name in arguments.mettre_a_jour:
+                print(refresh(Path(name), root, catalogue))
+            return
+        if not (arguments.source and arguments.technique and arguments.serie and arguments.titre):
+            parser.error("Indiquez la source, --technique, --serie et --titre, ou utilisez --mettre-a-jour.")
+        series, filename = slug(arguments.serie), slug(arguments.titre)
         if not series or not filename:
             raise ValueError("La série et le titre doivent former des identifiants ASCII.")
         destination = REPOSITORY / "catalogue" / series / f"{filename}.yaml"
         if destination.exists():
             raise ValueError(f"Ce fichier existe déjà : {destination}")
-        settings = propose(arguments.source, arguments.technique, series, arguments.titre, source_root())
+        settings, pixels, corners, paper = propose(arguments.source, arguments.technique, series, arguments.titre, root, catalogue)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        with destination.open("x", encoding="utf-8") as stream:
-            yaml.safe_dump(settings, stream, allow_unicode=True, sort_keys=False)
+        save_settings(destination, settings)
         print(destination)
+        print(write_preview(pixels, corners, filename, None, settings["painted_zone"], paper))
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
         parser.exit(1, f"{error}\n")
 

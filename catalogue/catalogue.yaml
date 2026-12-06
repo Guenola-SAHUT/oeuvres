@@ -1,0 +1,21 @@
+# Settings shared by every work of the catalogue.
+# Target colour of the paper of watercolours and sanguines (sRGB, 0 to 255).
+# A very slightly warm white, not pure white, so that highlights keep headroom.
+paper_target: [246, 244, 240]
+# Margin kept around the painted zone, as a fraction of the long side of that zone.
+paper_margin: 0.06
+# Output level of the black point after haze removal. Shadows stay slightly above pure black.
+black_floor: 4
+# Highest black point that the proposer suggests (haze removal never crushes more than this).
+black_limit: 30
+# Linear level above which highlights roll off smoothly toward white.
+highlight_knee: 0.94
+# Highest gain of a colour correction. A higher gain means an underexposed photograph.
+gain_limit: 2.2
+# Strength of the white balance variants for oil paintings, from 0 (unchanged) to 1 (full).
+variants:
+  douce: 0.5
+  forte: 1.0
+# Longest side of a web image, in pixels.
+size_limit: 2500
+jpeg_quality: 90

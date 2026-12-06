@@ -1,21 +1,35 @@
 source: Sanguine/Sanguine - Edouard.jpg
+source_sha256: b3cb1b9e98789d810a8bee2ca01ea455653ea9a86cad8ca6a9388eb2ab9f6931
 title: Édouard
 technique: sanguine
 series: sanguine
 size_cm: null
+valide: false
+presentation: papier
 crop:
-- - 0
+- - 200
   - 0
 - - 4432
   - 0
 - - 4432
   - 4432
-- - 0
+- - 200
   - 4432
-white_reference: null
+painted_zone:
+- 0.021
+- 0.02
+- 0.9056
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Le papier est plus bleu à gauche et plus chaud à droite. Une balance globale déplacerait
-  la dominante. Conserver les niveaux.
+- 'Rogner le bord gauche du papier, assombri par la photographie. Le papier est plus bleu à gauche et
+  plus chaud à droite : la correction de l’éclairage le rend uniforme sans toucher aux traits.'

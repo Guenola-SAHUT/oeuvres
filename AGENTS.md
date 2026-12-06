@@ -8,23 +8,26 @@ Correct the photograph, never the painting. A correction removes what the camera
 
 ## Sources
 
-The original photographs and scans are in `/home/alix_anneraud/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it.
+The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `scripts/` | Commands to propose settings, generate JPEG images, build a review sheet and find duplicates. |
-| `catalogue/<series>/<slug>.yaml` | Source path, artwork details and correction settings for one work. |
-| `images/<series>/<slug>.jpg` | Reproducible web sources for the website. |
+| `catalogue/catalogue.yaml` | Settings shared by every work: paper target colour, paper margin, black floor, highlight roll-off, variant strengths. |
+| `catalogue/<series>/<slug>.yaml` | Source path, source fingerprint, artwork details and correction settings for one work. |
+| `images/<series>/<slug>.jpg` | Reproducible web sources for the website. Only works with `valide: true`. |
 | `.local/configuration.toml` | Ignored local setting for the source root. |
 | `pyproject.toml`, `uv.lock` | Python project and locked dependencies. |
-| `~/.cache/guenola-sahut-scratch/revue/` | Local review sheet and duplicates report. |
+| `~/.cache/guenola-sahut-scratch/revue/` | Local review sheet, duplicates report, proposal previews and all generated images (`images/`). |
 
 ## Rules
 
 - Every correction is declarative (one settings file per work) and reproducible from the original. No manual retouching of exported files.
 - Commit only the web sources (about 2500 px on the long side at most) and the settings, never the originals.
+- A web source goes to `images/` only when the artist validated the correction and the settings file has `valide: true`. The generator writes every other image to the scratch review folder.
+- The paper of watercolours and sanguines goes to the paper target of `catalogue/catalogue.yaml`. The artist chooses the white balance variant of every oil painting.
 - User-facing content is in French, with correct accents. Never use the em dash or the en dash (the long dashes).
 - Commit directly on `main`. Messages follow Conventional Commits, in English. Do not mention AI tools or assistants, and add no `Co-Authored-By` or "Generated with" lines.
 - Never commit the original photographs or scans (often 100 MB to 1 GB), and never commit anything from `Contacts/` or `Devis & Factures/` in the asset folder: they hold private client data.

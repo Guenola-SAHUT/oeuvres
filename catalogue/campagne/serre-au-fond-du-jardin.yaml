@@ -1,8 +1,11 @@
 source: Huile/Campagne/Originaux/Huile - Serre au fond du jardin.JPG
+source_sha256: 045395d5d3d93490d4ff6c7157b0ec7f403e6b26a3719bfd86b78c70f7b18101
 title: Serre au fond du jardin
 technique: huile
 series: campagne
 size_cm: null
+valide: false
+presentation: image
 crop:
 - - 0
   - 0
@@ -12,10 +15,15 @@ crop:
   - 2088
 - - 0
   - 2088
-white_reference: null
-black_point: 0
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 30
 white_point: 255
 rotation: 0
 notes:
-- La pelouse et la serre ne donnent pas de repère neutre. Conserver les couleurs et
-  les niveaux de la source.
+- 'La pelouse et la serre ne donnent pas de repère neutre. Les estimations ne trouvent qu’une dominante
+  très faible. Variante proposée : aucune. À comparer avec l’œuvre.'

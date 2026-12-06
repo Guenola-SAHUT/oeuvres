@@ -1,8 +1,11 @@
 source: Sanguine/Sanguine - Chloé.jpg
+source_sha256: f3670b47ff3b23d19ad64f044d7af22037ca458553c52633f8d2421c9ab3bfce
 title: Chloé
 technique: sanguine
 series: sanguine
 size_cm: null
+valide: false
+presentation: papier
 crop:
 - - 0
   - 0
@@ -12,16 +15,21 @@ crop:
   - 2146
 - - 0
   - 2146
+painted_zone:
+- 0.0767
+- 0.02
+- 0.9567
+- 0.98
 white_reference:
-  rectangle:
-  - 38
-  - 913
-  - 99
-  - 121
-  strength: 0.35
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Atténuer la dominante froide avec une référence de papier à gauche du visage. Conserver
-  les niveaux pour préserver les traits pâles.
+- Le papier est bleuté en bas et blanc écrêté en haut à gauche. La correction ramène le papier à la couleur
+  du catalogue et rend l’éclairage uniforme. Les traits pâles gardent leur contraste local.

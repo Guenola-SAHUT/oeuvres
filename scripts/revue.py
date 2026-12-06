@@ -1,47 +1,118 @@
-"""Make a sheet for visual review of the catalogue."""
+"""Make a sheet for visual review of the catalogue.
+
+A watercolour or a sanguine shows the source and the correction. An oil painting shows
+the source and three variants of the white balance, so that the artist can choose one.
+"""
 
 from PIL import Image, ImageDraw, ImageFont
 
-from commun import REVIEW, catalogue_files, load_settings, output_path, pyvips, selection_parser, source_path, source_root, thumbnail
+from commun import REVIEW, catalogue_files, load_catalogue, np, pyvips, selection_parser, source_root, thumbnail
+from generer import correct, prepare
 
 
-CELL_WIDTH = 330
-CELL_HEIGHT = 260
-PAIR_GAP = 28
+CELL_WIDTH = 270
+CELL_HEIGHT = 240
+GAP = 8
+BLOCK_GAP = 30
 PADDING = 22
+LABEL_HEIGHT = 52
+BACKGROUND = "#eeeae3"
+TEXT = "#2b2926"
+VARIANT_LABELS = (("aucune", "Sans correction du blanc"), ("douce", "Douce"), ("forte", "Forte"))
 
 
-def place_image(sheet, path, left, top):
-    scaled = thumbnail(path, CELL_WIDTH)
-    image = Image.fromarray(scaled.numpy())
+def paper_probe(pixels, inset=0.03, size=0.025):
+    """Return the mean colour of the paper at the four corners of the image, inside the sheet."""
+    height, width = pixels.shape[:2]
+    patch = max(4, round(min(height, width) * size))
+    colours = []
+    for horizontal in (inset, 1 - inset):
+        for vertical in (inset, 1 - inset):
+            left, top = round(horizontal * width - patch / 2), round(vertical * height - patch / 2)
+            colours.append(pixels[top:top + patch, left:left + patch].reshape(-1, 3).mean(axis=0))
+    return np.array(colours)
+
+
+def fit_cell(pixels):
+    image = Image.fromarray(np.ascontiguousarray(pixels))
     image.thumbnail((CELL_WIDTH, CELL_HEIGHT), Image.Resampling.LANCZOS)
-    sheet.paste(image, (left + (CELL_WIDTH - image.width) // 2, top + (CELL_HEIGHT - image.height) // 2))
+    return image
 
 
-def review(paths, root):
+def panels(path, root, catalogue):
+    """Return the labelled panels of one work as (label, image, detail) and the title."""
+    prepared = prepare(path, root, catalogue)
+    settings = prepared.settings
+    source = fit_cell(thumbnail(prepared.source, 2 * CELL_WIDTH).numpy())
+    result = [("Source", source, "")]
+    if settings["technique"] == "huile":
+        chosen = settings["white_reference"].get("variante") if settings["white_reference"]["mode"] == "variante" else "aucune"
+        for name, label in VARIANT_LABELS:
+            pixels, report = correct(prepared, catalogue, variant=name)
+            detail = "choisie" if name == chosen and not settings["white_reference"].get("gains") else ""
+            if report["warnings"]:
+                detail = (detail + " ! " if detail else "! ") + "voir le terminal"
+                print(f"{path.stem} ({name}): " + " ".join(report["warnings"]))
+            result.append((label, fit_cell(pixels), detail))
+    else:
+        pixels, report = correct(prepared, catalogue)
+        detail = ""
+        if settings["white_reference"]["mode"] != "aucune":
+            probe = paper_probe(pixels)
+            detail = "papier " + " ".join(f"{value:.0f}" for value in probe.mean(axis=0)) + f" (écart {np.ptp(probe, axis=0).max():.0f})"
+        if report["warnings"]:
+            print(f"{path.stem}: " + " ".join(report["warnings"]))
+            detail += " !"
+        result.append(("Correction", fit_cell(pixels), detail))
+    return settings["title"] + ("" if settings["valide"] else " (à valider)"), result
+
+
+def block_size(count):
+    return count * CELL_WIDTH + (count - 1) * GAP, CELL_HEIGHT + LABEL_HEIGHT
+
+
+def draw_block(sheet, drawing, fonts, left, top, title, cells):
+    title_font, label_font = fonts
+    for index, (label, image, detail) in enumerate(cells):
+        x = left + index * (CELL_WIDTH + GAP)
+        sheet.paste(image, (x + (CELL_WIDTH - image.width) // 2, top + (CELL_HEIGHT - image.height) // 2))
+        drawing.text((x + CELL_WIDTH // 2, top + 3), label, fill="#ffffff", font=label_font, anchor="mt", stroke_width=2, stroke_fill="#000000")
+        if detail:
+            drawing.text((x + CELL_WIDTH // 2, top + CELL_HEIGHT + 2), detail, fill=TEXT, font=label_font, anchor="mt")
+    width, _ = block_size(len(cells))
+    drawing.text((left + width // 2, top + CELL_HEIGHT + 22), title, fill=TEXT, font=title_font, anchor="mt")
+
+
+def review(paths, root, catalogue):
     if not paths:
         raise ValueError("Aucune œuvre dans le catalogue.")
-    columns = min(2, len(paths))
-    rows = (len(paths) + columns - 1) // columns
-    pair_width = CELL_WIDTH * 2 + 12
-    row_height = CELL_HEIGHT + 48
-    width = PADDING * 2 + columns * pair_width + (columns - 1) * PAIR_GAP
-    height = PADDING * 2 + rows * row_height + 36
-    sheet = Image.new("RGB", (width, height), "#eeeae3")
+    sections = {"Aquarelles et sanguines : source, puis correction du papier": [],
+                "Huiles : source, puis trois variantes de balance des blancs (l’artiste choisit)": []}
+    keys = list(sections)
+    for path in paths:
+        title, cells = panels(path, root, catalogue)
+        sections[keys[0] if len(cells) == 2 else keys[1]].append((title, cells))
+    title_font = ImageFont.truetype("DejaVuSans.ttf", size=17)
+    label_font = ImageFont.truetype("DejaVuSans.ttf", size=13)
+    heading_font = ImageFont.truetype("DejaVuSans-Bold.ttf", size=20)
+    per_row = {keys[0]: 4, keys[1]: 2}
+    width = max(PADDING * 2 + per_row[key] * block_size(len(sections[key][0][1]))[0] + (per_row[key] - 1) * BLOCK_GAP
+                for key in keys if sections[key])
+    row_height = CELL_HEIGHT + LABEL_HEIGHT + 14
+    height = PADDING * 2 + sum(36 + ((len(sections[key]) + per_row[key] - 1) // per_row[key]) * row_height for key in keys if sections[key])
+    sheet = Image.new("RGB", (width, height), BACKGROUND)
     drawing = ImageDraw.Draw(sheet)
-    title_font = ImageFont.truetype("DejaVuSans.ttf", size=20)
-    label_font = ImageFont.truetype("DejaVuSans.ttf", size=16)
-    for column in range(columns):
-        left = PADDING + column * (pair_width + PAIR_GAP)
-        drawing.text((left + CELL_WIDTH // 2, PADDING), "Source", fill="#2b2926", font=label_font, anchor="mt")
-        drawing.text((left + pair_width - CELL_WIDTH // 2, PADDING), "Correction", fill="#2b2926", font=label_font, anchor="mt")
-    for index, path in enumerate(paths):
-        settings = load_settings(path)
-        left = PADDING + (index % columns) * (pair_width + PAIR_GAP)
-        top = PADDING + 36 + (index // columns) * row_height
-        place_image(sheet, source_path(root, settings["source"]), left, top)
-        place_image(sheet, output_path(path, settings), left + CELL_WIDTH + 12, top)
-        drawing.text((left + pair_width // 2, top + CELL_HEIGHT + 9), settings["title"], fill="#2b2926", font=title_font, anchor="mt")
+    top = PADDING
+    for key in keys:
+        if not sections[key]:
+            continue
+        drawing.text((PADDING, top), key, fill=TEXT, font=heading_font)
+        top += 36
+        for index, (title, cells) in enumerate(sections[key]):
+            column, row = index % per_row[key], index // per_row[key]
+            left = PADDING + column * (block_size(len(cells))[0] + BLOCK_GAP)
+            draw_block(sheet, drawing, (title_font, label_font), left, top + row * row_height, title, cells)
+        top += ((len(sections[key]) + per_row[key] - 1) // per_row[key]) * row_height
     REVIEW.mkdir(parents=True, exist_ok=True)
     destination = REVIEW / "avant-apres.jpg"
     sheet.save(destination, quality=91)
@@ -52,7 +123,7 @@ def main():
     parser = selection_parser("Crée la planche de revue avant et après correction.")
     arguments = parser.parse_args()
     try:
-        print(review(catalogue_files(arguments.settings), source_root()))
+        print(review(catalogue_files(arguments.settings), source_root(), load_catalogue()))
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
         parser.exit(1, f"{error}\n")
 

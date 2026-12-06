@@ -1,6 +1,8 @@
 """Read catalogue settings and prepare bounded image data."""
 
 import argparse
+import difflib
+import hashlib
 import os
 import re
 import tomllib
@@ -11,8 +13,10 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[1]
 SCRATCH = Path.home() / ".cache" / "guenola-sahut-scratch"
 REVIEW = SCRATCH / "revue"
+GENERATED = REVIEW / "images"
 SCRATCH.mkdir(parents=True, exist_ok=True)
-os.environ["TMPDIR"] = str(SCRATCH)
+(SCRATCH / "tmp").mkdir(parents=True, exist_ok=True)
+os.environ["TMPDIR"] = str(SCRATCH / "tmp")
 os.environ.setdefault("VIPS_DISC_THRESHOLD", "32m")
 os.environ.setdefault("VIPS_CONCURRENCY", "2")
 
@@ -26,13 +30,35 @@ import yaml
 pyvips.cache_set_max(0)
 cv2.setNumThreads(1)
 LARGE_TIFF = 150_000_000
+DECODED_LIMIT = 1_500_000_000
+STREAMED_SUFFIXES = {".jpg", ".jpeg", ".png"}
+LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png", ".bmp", ".jp2"}
+LARGE_SOURCE = 200_000_000
+DIGEST_EDGE = 8 * 1024 * 1024
 TECHNIQUES = ("huile", "aquarelle", "sanguine")
+PRESENTATIONS = ("papier", "image")
+WHITE_MODES = ("aucune", "papier", "zone", "variante")
+VARIANTS = ("aucune", "douce", "forte")
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".gif", ".avif", ".heic", ".jp2"}
-COPYRIGHT = """<x:xmpmeta xmlns:x="adobe:ns:meta/">
-<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/" rdf:about="">
-<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">© Guénola SAHUT</rdf:li></rdf:Alt></dc:rights>
-</rdf:Description></rdf:RDF></x:xmpmeta>""".encode("utf-8")
+
+# Keys of a settings file, in the order in which the scripts write them.
+KEYS = (
+    "source", "source_sha256", "title", "technique", "series", "size_cm", "valide", "presentation",
+    "crop", "painted_zone", "white_reference", "flat_field", "black_point", "white_point",
+    "rotation", "notes",
+)
+OPTIONAL_KEYS = {"painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm"}
+CATALOGUE_KEYS = {
+    "paper_target": "Target colour of the paper, three values from 0 to 255.",
+    "paper_margin": "Margin around the painted zone, as a fraction of its long side.",
+    "black_floor": "Output level, from 0 to 255, of the black point after haze removal.",
+    "black_limit": "Highest black point that the proposer suggests.",
+    "highlight_knee": "Linear level above which highlights roll off to white.",
+    "gain_limit": "Highest gain that a colour correction can apply.",
+    "variants": "Strength of each variant of the white balance of oil paintings.",
+    "size_limit": "Longest side of a web image, in pixels.",
+    "jpeg_quality": "JPEG quality from 1 to 100.",
+}
 
 
 def slug(text):
@@ -64,6 +90,27 @@ def source_path(root, relative):
     return path
 
 
+def source_digest(path):
+    """Return the SHA-256 fingerprint of a source.
+
+    A file of at most LARGE_SOURCE bytes is hashed completely. A larger file is hashed
+    from its first DIGEST_EDGE bytes, its last DIGEST_EDGE bytes and its size in bytes
+    (eight bytes, big endian), so that a check does not read hundreds of megabytes.
+    """
+    size = path.stat().st_size
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        if size <= LARGE_SOURCE:
+            while block := stream.read(1 << 20):
+                digest.update(block)
+        else:
+            digest.update(stream.read(DIGEST_EDGE))
+            stream.seek(size - DIGEST_EDGE)
+            digest.update(stream.read(DIGEST_EDGE))
+            digest.update(size.to_bytes(8, "big"))
+    return digest.hexdigest()
+
+
 def catalogue_files(arguments):
     if arguments:
         return [Path(argument) for argument in arguments]
@@ -76,24 +123,168 @@ def selection_parser(description):
     return parser
 
 
-def load_settings(path):
+def read_yaml(path):
     try:
-        settings = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
         raise ValueError(f"Fichier YAML invalide : {path}\n{error}") from error
-    if not isinstance(settings, dict):
-        raise ValueError(f"Le fichier doit contenir les réglages d’une œuvre : {path}")
+    if not isinstance(data, dict):
+        raise ValueError(f"Le fichier doit contenir un dictionnaire : {path}")
+    return data
+
+
+def check_keys(data, allowed, where):
+    for key in data:
+        if key not in allowed:
+            hint = difflib.get_close_matches(str(key), allowed, n=1)
+            suffix = f" Vouliez-vous écrire « {hint[0]} » ?" if hint else ""
+            raise ValueError(f"{where} : clé inconnue « {key} ».{suffix} Clés valides : {', '.join(sorted(allowed))}.")
+
+
+def check_number(value, where, low, high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+        raise ValueError(f"{where} doit être un nombre de {low} à {high}.")
+    return float(value)
+
+
+def load_catalogue():
+    path = REPOSITORY / "catalogue" / "catalogue.yaml"
+    data = read_yaml(path)
+    check_keys(data, CATALOGUE_KEYS, str(path))
+    missing = [key for key in CATALOGUE_KEYS if key not in data]
+    if missing:
+        raise ValueError(f"{path} : clés manquantes : {', '.join(missing)}.")
+    target = data["paper_target"]
+    if not isinstance(target, list) or len(target) != 3:
+        raise ValueError("paper_target doit contenir trois valeurs.")
+    data["paper_target"] = [check_number(value, "paper_target", 0, 255) for value in target]
+    check_number(data["paper_margin"], "paper_margin", 0, 0.5)
+    check_number(data["black_floor"], "black_floor", 0, 30)
+    check_number(data["black_limit"], "black_limit", 0, 100)
+    check_number(data["highlight_knee"], "highlight_knee", 0.5, 1)
+    check_number(data["gain_limit"], "gain_limit", 1, 10)
+    check_number(data["size_limit"], "size_limit", 256, 20000)
+    check_number(data["jpeg_quality"], "jpeg_quality", 1, 100)
+    variants = data["variants"]
+    if not isinstance(variants, dict) or set(variants) != {"douce", "forte"}:
+        raise ValueError("variants doit définir « douce » et « forte ».")
+    for name, strength in variants.items():
+        check_number(strength, f"variants.{name}", 0, 1)
+    return data
+
+
+def load_settings(path):
+    where = str(path)
+    settings = read_yaml(path)
+    check_keys(settings, KEYS, where)
+    missing = [key for key in KEYS if key not in settings and key not in OPTIONAL_KEYS]
+    if missing:
+        raise ValueError(f"{where} : clés manquantes : {', '.join(missing)}.")
     if settings["technique"] not in TECHNIQUES:
-        raise ValueError("Technique inconnue.")
+        raise ValueError(f"{where} : technique inconnue. Valeurs possibles : {', '.join(TECHNIQUES)}.")
     if not path.stem or slug(path.stem) != path.stem or not settings["series"] or slug(settings["series"]) != settings["series"]:
-        raise ValueError("La série et le nom du fichier doivent utiliser des identifiants ASCII séparés par des tirets.")
+        raise ValueError(f"{where} : la série et le nom du fichier doivent utiliser des identifiants ASCII séparés par des tirets.")
     if path.parent.name != settings["series"]:
-        raise ValueError("Le nom du dossier doit correspondre à la série.")
+        raise ValueError(f"{where} : le nom du dossier doit correspondre à la série.")
+    if not isinstance(settings["valide"], bool):
+        raise ValueError(f"{where} : valide doit valoir true ou false.")
+    digest = settings["source_sha256"]
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"{where} : source_sha256 doit contenir 64 chiffres hexadécimaux. Lancez python scripts/proposer.py --mettre-a-jour.")
+    oil = settings["technique"] == "huile"
+    settings.setdefault("presentation", "image")
+    if settings["presentation"] not in PRESENTATIONS or (oil and settings["presentation"] != "image"):
+        raise ValueError(f"{where} : presentation doit valoir « papier » ou « image ». Une huile est toujours cadrée sur la toile (« image »).")
+    size = settings.get("size_cm")
+    settings["size_cm"] = size
+    if size is not None and (not isinstance(size, list) or len(size) != 2 or any(isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0 for value in size)):
+        raise ValueError(f"{where} : size_cm doit contenir deux dimensions positives ou valoir null.")
+    zone = settings.setdefault("painted_zone", None)
+    if zone is not None:
+        if not isinstance(zone, list) or len(zone) != 4 or not all(isinstance(value, (int, float)) for value in zone):
+            raise ValueError(f"{where} : painted_zone doit contenir [gauche, haut, droite, bas] ou valoir null.")
+        left, top, right, bottom = zone
+        if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+            raise ValueError(f"{where} : painted_zone doit contenir des fractions croissantes de 0 à 1.")
+    reference = settings["white_reference"]
+    if reference is None:
+        reference = {"mode": "aucune"}
+    if not isinstance(reference, dict):
+        raise ValueError(f"{where} : white_reference doit être un dictionnaire ou null.")
+    check_keys(reference, {"mode", "rectangle", "strength", "variante", "gains"}, f"{where} white_reference")
+    mode = reference.get("mode")
+    if mode not in WHITE_MODES:
+        raise ValueError(f"{where} : white_reference.mode doit valoir {', '.join(WHITE_MODES)}.")
+    if mode in ("papier", "zone") and oil:
+        raise ValueError(f"{where} : le mode « {mode} » convient au papier. Pour une huile, utilisez « variante » ou « aucune ».")
+    if mode == "variante" and not oil:
+        raise ValueError(f"{where} : le mode « variante » convient aux huiles.")
+    reference.setdefault("strength", 1)
+    check_number(reference["strength"], f"{where} white_reference.strength", 0, 1)
+    if mode == "zone":
+        box = reference.get("rectangle")
+        if not isinstance(box, list) or len(box) != 4 or not all(isinstance(value, int) and not isinstance(value, bool) for value in box) or box[2] <= 0 or box[3] <= 0 or min(box[:2]) < 0:
+            raise ValueError(f"{where} : white_reference.rectangle doit contenir [gauche, haut, largeur, hauteur] en pixels entiers.")
+    if mode == "variante":
+        reference.setdefault("variante", "aucune")
+        gains = reference.get("gains")
+        if reference["variante"] not in VARIANTS:
+            raise ValueError(f"{where} : white_reference.variante doit valoir {', '.join(VARIANTS)}.")
+        if gains is not None and (not isinstance(gains, list) or len(gains) != 3 or any(not isinstance(value, (int, float)) or not 0.5 <= value <= 2 for value in gains)):
+            raise ValueError(f"{where} : white_reference.gains doit contenir trois gains de 0,5 à 2.")
+    settings["white_reference"] = reference
+    flat = settings.get("flat_field")
+    if flat is not None:
+        if not isinstance(flat, dict):
+            raise ValueError(f"{where} : flat_field doit être un dictionnaire ou null.")
+        check_keys(flat, {"strength", "degree", "region"}, f"{where} flat_field")
+        region = flat.setdefault("region", None)
+        if region is not None:
+            if not isinstance(region, list) or len(region) != 4 or not all(isinstance(value, (int, float)) for value in region):
+                raise ValueError(f"{where} : flat_field.region doit contenir [gauche, haut, droite, bas] ou valoir null.")
+            if not (0 <= region[0] < region[2] <= 1 and 0 <= region[1] < region[3] <= 1):
+                raise ValueError(f"{where} : flat_field.region doit contenir des fractions croissantes de 0 à 1.")
+        flat.setdefault("degree", 2)
+        flat.setdefault("strength", 1)
+        check_number(flat["strength"], f"{where} flat_field.strength", 0, 1)
+        if flat["degree"] not in (1, 2, 3):
+            raise ValueError(f"{where} : flat_field.degree doit valoir 1, 2 ou 3.")
+        if oil or mode == "aucune" and flat["strength"] > 0:
+            raise ValueError(f"{where} : flat_field s’applique au papier avec un mode de balance « papier » ou « zone ».")
+    settings["flat_field"] = flat
+    black = check_number(settings["black_point"], f"{where} black_point", 0, 254)
+    white = check_number(settings["white_point"], f"{where} white_point", 1, 255)
+    if not black < white:
+        raise ValueError(f"{where} : black_point doit être inférieur à white_point.")
+    settings.setdefault("rotation", 0)
+    if settings["rotation"] not in (0, 90, 180, 270):
+        raise ValueError(f"{where} : rotation doit valoir 0, 90, 180 ou 270.")
+    notes = settings.setdefault("notes", [])
+    if not isinstance(notes, list):
+        raise ValueError(f"{where} : notes doit être une liste de phrases.")
     return settings
+
+
+def save_settings(path, settings):
+    ordered = {key: settings[key] for key in KEYS if key in settings}
+    with path.open("w", encoding="utf-8") as stream:
+        yaml.safe_dump(ordered, stream, allow_unicode=True, sort_keys=False, width=100)
+
+
+def oriented_size(size, width, height):
+    """Return size_cm sorted as [width, height] to match the aspect ratio of an image."""
+    if size is None or max(size) / min(size) < 1.05 or max(width, height) / min(width, height) < 1.05:
+        return list(size) if size else None
+    larger_first = (size[0] >= size[1]) == (width >= height)
+    return list(size) if larger_first else [size[1], size[0]]
 
 
 def output_path(settings_path, settings):
     return REPOSITORY / "images" / settings["series"] / f"{settings_path.stem}.jpg"
+
+
+def scratch_path(settings_path, settings):
+    return GENERATED / settings["series"] / f"{settings_path.stem}.jpg"
 
 
 def load_source(path):
@@ -101,6 +292,27 @@ def load_source(path):
     if is_large_tiff(path):
         image = load_contiguous_tiff(path, image)
     return image.autorot()
+
+
+def estimated_decoded_bytes(path):
+    """Estimate the memory that a decoder needs to read a source, in bytes.
+
+    A JPEG or PNG file streams through the decoder with shrink on load and costs nothing
+    to estimate. A TIFF file with contiguous 8-bit RGB pixels is read from a file mapping.
+    Any other file may decode as a whole, so the estimate is its decoded size.
+    """
+    suffix = path.suffix.lower()
+    if suffix in STREAMED_SUFFIXES:
+        return 0
+    header = pyvips.Image.new_from_file(path)
+    decoded = header.width * header.height * header.bands * (2 if header.format in ("ushort", "short") else 1)
+    if suffix in {".tif", ".tiff"}:
+        with tifffile.TiffFile(path) as source:
+            page = source.pages[0]
+            if (page.is_memmappable and page.photometric == tifffile.PHOTOMETRIC.RGB
+                    and page.axes == "YXS" and page.samplesperpixel == 3 and page.dtype == np.uint8):
+                return 0
+    return decoded
 
 
 def is_large_tiff(path):
@@ -125,8 +337,15 @@ def load_contiguous_tiff(path, header):
 
 
 def to_srgb(image):
+    """Convert to sRGB.
+
+    An embedded profile is converted with the relative colorimetric intent and black
+    point compensation. The profiles of cameras and scanners are matrix profiles, for
+    which the perceptual intent has no gamut mapping to offer. The relative intent keeps
+    the white of the profile at the white of sRGB and the hues unchanged.
+    """
     if image.get_typeof("icc-profile-data"):
-        image = image.icc_transform("srgb", embedded=True)
+        image = image.icc_transform("srgb", embedded=True, intent="relative", black_point_compensation=True)
     else:
         image = image.colourspace("srgb")
     if image.hasalpha():
@@ -144,6 +363,10 @@ def rectangle(width, height):
     return [[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]]
 
 
+CORNER_MESSAGE = ("Indiquez les coins dans l’ordre haut gauche, haut droit, bas droit, bas gauche, "
+                  "sens des aiguilles d’une montre, en suivant l’orientation de la source.")
+
+
 def crop_corners(values, width, height):
     corners = np.asarray(values, dtype=np.float32)
     if corners.shape != (4, 2) or not np.isfinite(corners).all():
@@ -151,5 +374,12 @@ def crop_corners(values, width, height):
     if (corners < 0).any() or (corners > [width - 1, height - 1]).any():
         raise ValueError("Les coins du cadrage doivent être dans la source.")
     if not cv2.isContourConvex(corners) or cv2.contourArea(corners, oriented=True) < 1:
-        raise ValueError("Indiquez les coins dans l’ordre haut gauche, haut droit, bas droit, bas gauche.")
+        raise ValueError(CORNER_MESSAGE)
+    # A rotated list is convex and clockwise, so the area test cannot detect it. In the
+    # right order, the top edge points to the right and the right edge points down, each
+    # within 45 degrees of its axis. A picture tilted by more than 45 degrees needs the
+    # rotation setting.
+    top, right = corners[1] - corners[0], corners[2] - corners[1]
+    if not (top[0] > abs(top[1]) and right[1] > abs(right[0])):
+        raise ValueError(f"Les coins sont dans le mauvais ordre. {CORNER_MESSAGE}")
     return corners

@@ -1,10 +1,13 @@
 source: Huile/Maroc/maroc place du marché150x80signature.jpg
+source_sha256: e0607402e396e10c03130d5805fe69f30682de44ce6cc5b0628f1c7e7a7f4e71
 title: Place du marché
 technique: huile
 series: maroc
 size_cm:
 - 150.0
 - 80.0
+valide: false
+presentation: image
 crop:
 - - 0
   - 0
@@ -14,10 +17,15 @@ crop:
   - 9684
 - - 0
   - 9684
-white_reference: null
-black_point: 0
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 30
 white_point: 255
 rotation: 0
 notes:
-- Reprendre les dimensions inscrites dans le nom de la source. Conserver le cadrage,
-  les tons chauds et la signature.
+- 'Conserver le cadrage, les tons chauds et la signature. Les tons chauds sont voulus : une correction
+  forte les ternirait. Variante proposée : aucune.'

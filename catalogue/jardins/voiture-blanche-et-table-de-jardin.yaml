@@ -1,0 +1,29 @@
+source: Huile/Bazar/DSC_0064.JPG
+source_sha256: 796f493a5fe3df0bf2ae7e6b290dc2564c43ffd002df11d842ea1b3445d10d7f
+title: Voiture blanche et table de jardin
+technique: huile
+series: jardins
+size_cm: null
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2507
+  - 0
+- - 2507
+  - 3747
+- - 0
+  - 3747
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: douce
+flat_field: null
+black_point: 30
+white_point: 255
+rotation: 0
+notes:
+- 'La voiture et les zones claires tirent légèrement vers le jaune et le vert. Variante proposée : douce,
+  car la lumière filtrée par le feuillage colore l’œuvre elle-même. À comparer avec l’œuvre.'

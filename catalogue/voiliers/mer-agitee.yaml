@@ -1,8 +1,11 @@
 source: Huile/Voiliers/Originaux/Huile - Mer agitée.jpg
+source_sha256: b0e68fd7425638398b4ab450fddb6dd94915b67efe39215434eb9af7c966b486
 title: Mer agitée
 technique: huile
 series: voiliers
 size_cm: null
+valide: false
+presentation: image
 crop:
 - - 0
   - 0
@@ -12,10 +15,15 @@ crop:
   - 2495
 - - 0
   - 2495
-white_reference: null
-black_point: 0
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 9
 white_point: 255
 rotation: 0
 notes:
-- Les ombres sont déjà profondes. Conserver les niveaux et la couleur des voiles et
-  de l’écume.
+- 'Conserver la couleur des voiles et de l’écume. Les estimations ne trouvent aucune dominante nette.
+  Variante proposée : aucune.'

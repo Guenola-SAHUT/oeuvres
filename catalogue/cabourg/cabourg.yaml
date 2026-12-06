@@ -1,10 +1,13 @@
 source: Huile/Cabourg/cabourg+signature150x80.jpg
+source_sha256: 26753755504d82ab46e562b873aaf14d2efd67d7d5d3da6d899d1720b333105a
 title: Cabourg
 technique: huile
 series: cabourg
 size_cm:
 - 150.0
 - 80.0
+valide: false
+presentation: image
 crop:
 - - 0
   - 0
@@ -14,10 +17,15 @@ crop:
   - 9566
 - - 0
   - 9566
-white_reference: null
-black_point: 10
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 30
 white_point: 255
 rotation: 0
 notes:
-- Assombrir légèrement les ombres pour atténuer le voile de la photographie.
-  Conserver les hautes lumières et les tons clairs du ciel.
+- 'Le voile de la photographie relève les ombres : le point noir proposé le retire. Les hautes lumières
+  et le ciel restent inchangés. Les estimations de la lumière ne trouvent aucune dominante nette.'

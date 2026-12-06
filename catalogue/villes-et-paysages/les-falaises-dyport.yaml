@@ -1,8 +1,11 @@
 source: Aquarelle/Villes & Paysages/Originaux/Aquarelle - Les Falaises D'Yport.jpg
+source_sha256: 0829edf3f6093ca705b4e8c530fa6fc7795475f28509a312282008ce9567a19c
 title: Les Falaises d’Yport
 technique: aquarelle
 series: villes-et-paysages
 size_cm: null
+valide: false
+presentation: papier
 crop:
 - - 10
   - 0
@@ -12,18 +15,21 @@ crop:
   - 1712
 - - 19
   - 1712
+painted_zone:
+- 0.02
+- 0.0224
+- 0.98
+- 0.9776
 white_reference:
-  rectangle:
-  - 92
-  - 1678
-  - 121
-  - 29
-  strength: 0.55
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Retirer le filet sombre du bord gauche. Conserver le titre et la signature dans
-  le papier au bas de l’œuvre.
-- Réduire la dominante froide à partir d’une petite zone de papier non peint en bas
-  à gauche.
+- 'Retirer le filet sombre du bord gauche. Conserver le titre et la signature dans le papier au bas de
+  l’œuvre. La photographie est sous-exposée et froide : le papier est ramené à la couleur du catalogue.'

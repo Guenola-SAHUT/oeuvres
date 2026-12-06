@@ -1,8 +1,11 @@
 source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Cuisine De Château.JPG
+source_sha256: b013349f18532b5a7d8eb301c11102685b4e3f659e5f429766f81dea34a73c7d
 title: Cuisine de château
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null
+valide: false
+presentation: papier
 crop:
 - - 0
   - 0
@@ -12,10 +15,14 @@ crop:
   - 1734
 - - 0
   - 1734
-white_reference: null
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Le scan remplit le cadrage. Les gris et les couleurs font partie du motif. Niveaux
-  inchangés.
+- 'Le scan remplit le cadrage : aucun papier visible, donc aucune référence de blanc. Les gris et les
+  couleurs font partie du motif. Niveaux inchangés.'

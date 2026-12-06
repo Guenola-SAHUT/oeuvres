@@ -1,8 +1,11 @@
 source: Huile/Campagne/Originaux/Huile - Potager breton.JPG
+source_sha256: 8d3df9c73dd778976aa1c673c67f2b85dd700108d037d856f68b98a6ef004588
 title: Potager breton
 technique: huile
 series: campagne
 size_cm: null
+valide: false
+presentation: image
 crop:
 - - 0
   - 0
@@ -12,10 +15,15 @@ crop:
   - 2353
 - - 0
   - 2353
-white_reference: null
-black_point: 0
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 30
 white_point: 255
 rotation: 0
 notes:
-- Les couleurs du jardin paraissent chaudes. Sans repère neutre hors peinture, conserver
-  les couleurs et les niveaux de la source.
+- 'Les couleurs du jardin paraissent chaudes, mais les zones claires et neutres ne montrent aucune dominante
+  nette. Variante proposée : aucune. À comparer avec l’œuvre.'

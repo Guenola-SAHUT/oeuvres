@@ -1,8 +1,11 @@
 source: Aquarelle/Portraits De Vie/Scans/Aquarelle - La Maison Familiale.tif
+source_sha256: cb254d8d170cd79870dae95a001e5ca5e0a1c3b691f459dd337016c7eacfb4a3
 title: La Maison familiale
 technique: aquarelle
 series: portraits-de-vie
 size_cm: null
+valide: false
+presentation: papier
 crop:
 - - 125
   - 111
@@ -12,9 +15,21 @@ crop:
   - 7400
 - - 125
   - 7400
-white_reference: null
+painted_zone:
+- 0.02
+- 0.0198
+- 0.98
+- 0.9802
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Rogner légèrement la marge blanche du scan. Conserver le papier qui sépare les vignettes.
+- 'Rogner légèrement la marge blanche du scan. Conserver le papier qui sépare les vignettes. Le blanc
+  du scan est écrêté : le papier prend la couleur du catalogue.'

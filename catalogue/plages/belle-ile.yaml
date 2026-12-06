@@ -1,0 +1,29 @@
+source: Huile/Bazar/belle ile.JPG
+source_sha256: 200f333eab38b392c55be1fd08ebe67f74cd46ea653b36f71bbba0d1908b3c85
+title: Belle-Île
+technique: huile
+series: plages
+size_cm: null
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1987
+  - 0
+- - 1987
+  - 1117
+- - 0
+  - 1117
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 30
+white_point: 255
+rotation: 0
+notes:
+- 'La photographie est voilée et grise : le point noir proposé rend le contraste. Les couleurs restent
+  neutres. Variante proposée : aucune.'
