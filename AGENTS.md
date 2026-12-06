@@ -28,7 +28,8 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 - Every correction is declarative (one settings file per work) and reproducible from the original. No manual retouching of exported files.
 - Commit only the web sources (about 2500 px on the long side at most) and the settings, never the originals.
 - A web source goes to `images/` only when the artist validated the correction and the settings file has `valide: true`. The generator writes every other image to the scratch review folder.
-- The paper of watercolours and sanguines goes to the paper target of `catalogue/catalogue.yaml`. An oil painting photographed with the calibration sheet takes the gains of its grey card (`calibration` in its settings). For any other oil painting, the artist chooses the white balance variant.
+- The paper of watercolours and sanguines goes to the paper target of `catalogue/catalogue.yaml`, with or without a calibration sheet. With a sheet, the grey card only checks the paper and the sheet gives the size. An oil painting photographed with the calibration sheet takes the gains of its grey card (`calibration` in its settings), computed from the card colour after the levels. For any other oil painting, the artist chooses the white balance variant.
+- The size that the calibration measures is exact in the plane of the sheet. A thick work needs a spacer under the sheet, or `calibration.profondeur_millimetres`.
 - The calibration sheet gives geometry only. Never print a colour reference on it. The grey card gives the colour.
 - Change the layout of a sheet only in `calibration/disposition.yaml`. Generate the sheets and the protocol again with `feuille_calibration.py` and `protocole.py`. Run `verifier_calibration.py` after a change of the detection or of the layout.
 - The pipeline reads JPEG, HEIC, HEIF, TIFF and PNG. It does not read RAW files.
