@@ -14,6 +14,16 @@ BORDER = 0.12
 RIM = 0.015
 SIDE_COVERAGE = 0.12
 SATURATED = 0.985
+PAPER_BRIGHTNESS = 0.7
+PAPER_RATIO_TOLERANCE = 0.06
+MINIMUM_PAPER_SHARE = 0.1
+CLIPPED_SHARE = 0.5
+CLIPPED_MINIMUM = 0.25
+VARIATION_WARNING = 0.15
+VEIL_GRID = 6
+VEIL_AGREEMENT = 8
+VEIL_NEUTRAL = 12
+VEIL_MINIMUM = 5
 
 
 def decode(pixels):
@@ -40,23 +50,32 @@ def levels(linear, black, white, floor):
     """Remove the haze with a black point and apply the white point, as sRGB levels from 0 to 255.
 
     The same offset applies to the three channels, since haze adds the same veil to
-    all of them. The black point maps to the floor level, so that shadows keep detail.
+    all of them. The black point maps to the floor level. Below the black point, a
+    linear toe maps the range from 0 to the black point onto the range from 0 to the
+    floor, so that no value is cut to zero and the order of the tones stays unchanged.
     """
     if black == 0 and white == 255:
         return linear
     low, high, base = linear_level(black), linear_level(white), linear_level(floor) if black > 0 else 0.0
-    return base + (1 - base) * (linear - low) / (high - low)
+    straight = base + (1 - base) * (linear - low) / (high - low)
+    if black == 0:
+        return straight
+    return np.where(linear < low, base * linear / low, straight)
 
 
 def roll_off(linear, knee):
-    """Compress the values above the knee smoothly toward 1, with the slope of the identity at the knee."""
-    over = linear > knee
+    """Compress the highest channel above the knee smoothly toward 1, with the slope of the identity at the knee.
+
+    The other channels of the pixel follow with the same ratio, so that the hue does not move.
+    """
+    peak = linear.max(axis=2)
+    over = peak > knee
     if not over.any():
         return linear
     span = 1 - knee
-    result = linear.copy()
-    result[over] = knee + span * np.tanh((linear[over] - knee) / span)
-    return result
+    scale = np.ones_like(peak)
+    scale[over] = (knee + span * np.tanh((peak[over] - knee) / span)) / peak[over]
+    return linear * scale[..., None]
 
 
 def border_band(height, width, border, rim):
@@ -72,7 +91,13 @@ def border_band(height, width, border, rim):
 
 
 def paper_candidates(small, border, rim, region=None):
-    """Return a mask of pixels that can be paper: in the region, bright and nearly neutral.
+    """Return a mask of pixels that can be paper.
+
+    A paper candidate lies in the region, close to the local maximum of the luminance,
+    below the clipping level and above an absolute brightness floor, which is a share of
+    the paper level of the region. Its two colour ratios (red over green and blue over
+    green) stay close to the median ratios of the candidates. A pale stroke is as bright
+    as the paper in places, but its colour ratios differ, so the ratio test removes it.
 
     Without an explicit region, the region is the band along the four edges.
     """
@@ -90,8 +115,18 @@ def paper_candidates(small, border, rim, region=None):
     bright = luminance >= 0.9 * local_maximum
     chroma = (small.max(axis=2) - small.min(axis=2)) / np.maximum(small.max(axis=2), 1e-4)
     mask = band & bright & (small.max(axis=2) < SATURATED)
-    if mask.sum() >= 12:
+    if mask.sum() < 12:
+        return mask
+    mask &= luminance >= PAPER_BRIGHTNESS * np.percentile(luminance[mask], 90)
+    green = np.maximum(small[..., 1], 1e-4)
+    ratios = np.log(np.maximum(small[..., [0, 2]], 1e-4) / green[..., None])
+    # Two passes, so that the median ratios settle on the paper and not on the strokes.
+    for _ in range(2):
+        if mask.sum() < 12:
+            return mask
         mask &= chroma <= np.median(chroma[mask]) + 0.09
+        centre = np.median(ratios[mask], axis=0)
+        mask &= (np.abs(ratios - centre) <= PAPER_RATIO_TOLERANCE).all(axis=2)
     return mask
 
 
@@ -104,14 +139,15 @@ def design(columns, rows, degree, use_columns=True, use_rows=True):
                      if (use_columns or i == 0) and (use_rows or j == 0)], axis=-1)
 
 
-def fit_surface(small, mask, degree):
-    """Fit a polynomial surface per channel to the paper pixels.
+def fit_surface(luminance, mask, degree):
+    """Fit a polynomial surface to the luminance of the paper pixels.
 
     Return None for the surface when the paper pixels are too few. A direction in which
     the paper pixels cover less than 40 % of the sheet has no terms, since an extrapolation
-    from a narrow strip is not reliable.
+    from a narrow strip is not reliable. The fit uses the luminance only: the lighting is
+    one shape, and the colour of the paper is one value for the whole sheet.
     """
-    height, width = small.shape[:2]
+    height, width = luminance.shape
     rows, columns = np.mgrid[0:height, 0:width].astype(np.float32)
     rows, columns = rows / max(1, height - 1) * 2 - 1, columns / max(1, width - 1) * 2 - 1
     selected = mask.copy()
@@ -124,22 +160,30 @@ def fit_surface(small, mask, degree):
         spans_rows = (used_rows.max() - used_rows.min()) >= 0.4 * height
         spans_columns = (used_columns.max() - used_columns.min()) >= 0.4 * width
         terms = design(columns, rows, degree, spans_columns, spans_rows)
-        coefficients = np.linalg.lstsq(terms[selected], small[selected], rcond=None)[0]
-        residual = np.abs(small / np.maximum(terms @ coefficients, 1e-4) - 1).max(axis=2)
+        coefficients = np.linalg.lstsq(terms[selected], luminance[selected], rcond=None)[0]
+        residual = np.abs(luminance / np.maximum(terms @ coefficients, 1e-4) - 1)
         limit = tolerance or max(0.03, 3 * 1.4826 * np.median(residual[selected]))
         selected = mask & (residual <= limit)
     terms = design(columns, rows, degree, spans_columns, spans_rows)
-    coefficients = np.linalg.lstsq(terms[selected], small[selected], rcond=None)[0]
+    coefficients = np.linalg.lstsq(terms[selected], luminance[selected], rcond=None)[0]
     return terms @ coefficients, int(selected.sum()), selected
 
 
 def paper_surface(linear, degree, border=BORDER, region=None):
-    """Estimate the lighting of the paper from the paper pixels of the border.
+    """Estimate the lighting and the colour of the paper from the paper pixels of the border.
 
-    Return None when too few paper pixels exist. Otherwise return a dictionary with the
-    surface at the size of the image, the median paper colour, the share of the pixels
-    that serve as paper, the coverage of each side of the border by paper pixels and the
-    mask of the paper pixels at the reduced size.
+    The image is the whole sheet, before any crop, so that the estimate does not depend
+    on the part of the sheet that the output shows. Return None when too few paper pixels
+    exist. Otherwise return a dictionary with:
+
+    - `shape`: the lighting at a reduced size, relative to its median over the paper pixels;
+    - `colour`: the median colour of the paper pixels at the reference lighting, one value for the whole sheet;
+    - `surface`: the paper (colour times shape) at the size of the image, for the painted zone;
+    - `share`: the share of the pixels of the image that serve as paper;
+    - `sides`: the coverage of each side of the border by paper pixels;
+    - `mask`: the mask of the paper pixels at the reduced size;
+    - `variation`: the spread of the shape over the sheet, as a fraction of its median;
+    - `clipped`: true when the photograph clipped the paper to white, which gives no surface.
     """
     height, width = linear.shape[:2]
     scale = SURFACE_SIZE / max(height, width)
@@ -147,20 +191,30 @@ def paper_surface(linear, degree, border=BORDER, region=None):
     mask = paper_candidates(small, border, RIM, region)
     saturated = small.min(axis=2) >= SATURATED
     bands = border_band(small.shape[0], small.shape[1], border, RIM)
-    surface, count, selected = fit_surface(small, mask, degree)
+    union = np.any(list(bands.values()), axis=0)
+    surface, count, selected = fit_surface(small @ LUMINANCE, mask, degree)
     # Paper that the photograph clipped to white counts as paper, but it cannot give a surface.
     coverage = {name: float((selected[band] | saturated[band]).mean()) for name, band in bands.items()}
-    if surface is None:
-        union = np.any(list(bands.values()), axis=0)
-        if saturated[union].mean() < 0.5:
+    clipped = float(saturated[union].mean())
+    # Most of the border is clipped, or the paper pixels are too few: the fit would follow the paint,
+    # for example the pale edge of a wash. A large clipped share still shows that the paper is
+    # white, so the estimate falls back to a uniform gain. Without it, no estimate exists.
+    scarce = surface is None or selected[union].mean() < MINIMUM_PAPER_SHARE
+    if clipped >= CLIPPED_SHARE or scarce:
+        if clipped < (CLIPPED_MINIMUM if scarce else CLIPPED_SHARE):
             return None
-        ones = np.ones((height, width, 3), dtype=np.float32)
-        return {"surface": ones, "colour": np.ones(3, dtype=np.float32), "share": float(saturated.mean()),
-                "sides": coverage, "mask": saturated, "clipped": True}
+        shape = np.ones(small.shape[:2], dtype=np.float32)
+        return {"shape": shape, "colour": np.ones(3, dtype=np.float32), "surface": np.ones((height, width, 3), dtype=np.float32),
+                "share": float(saturated.mean()), "sides": coverage, "mask": saturated, "variation": 0.0, "clipped": True}
+    reference = float(np.median(surface[selected]))
+    shape = (surface / reference).astype(np.float32)
+    colour = np.median(small[selected] / np.maximum(shape[selected], 1e-4)[:, None], axis=0)
+    low, high = np.percentile(shape, (5, 95))
     return {
-        "surface": cv2.resize(surface.astype(np.float32), (width, height), interpolation=cv2.INTER_LINEAR),
-        "colour": np.median(small[selected], axis=0), "share": count / max(1, mask.size),
-        "sides": coverage, "mask": selected, "clipped": False,
+        "shape": shape, "colour": colour,
+        "surface": cv2.resize(shape, (width, height), interpolation=cv2.INTER_LINEAR)[..., None] * colour,
+        "share": count / max(1, mask.size), "sides": coverage, "mask": selected,
+        "variation": float((high - low) / np.median(shape)), "clipped": False,
     }
 
 
@@ -169,38 +223,70 @@ def reliable_sides(estimate, minimum=SIDE_COVERAGE):
     return sum(value >= minimum for value in estimate["sides"].values())
 
 
-def paper_gain(linear, target, strength_colour, strength_flat, degree, reference=None, limit=2.2, region=None):
-    """Return the gain that maps the paper to the target colour, and a report.
+def window_shape(estimate, window, width, height):
+    """Return the lighting shape of a window of the sheet, at a size in pixels.
 
-    With a reference colour, the gain is uniform unless the flat field strength is above
-    zero. Otherwise the paper colour comes from the fitted surface. A flat field strength
-    above zero also removes the variation of the surface across the sheet. The strength
-    of the colour correction blends the gain with the identity in logarithmic space.
-    Without a reliable paper estimate the gain is the identity and the report warns.
+    The window holds the fractions [left, top, right, bottom] of the sheet.
+    """
+    shape = estimate["shape"]
+    rows, columns = shape.shape
+    left, top, right, bottom = window
+    x0, x1 = left * (columns - 1), right * (columns - 1)
+    y0, y1 = top * (rows - 1), bottom * (rows - 1)
+    # Sample the reduced shape at the pixel centres of the output window.
+    xs = x0 + (x1 - x0) * (np.arange(width, dtype=np.float32) + 0.5) / width
+    ys = y0 + (y1 - y0) * (np.arange(height, dtype=np.float32) + 0.5) / height
+    return cv2.remap(shape, np.tile(xs, (height, 1)), np.tile(ys[:, None], (1, width)), cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REPLICATE)
+
+
+def paper_gain(sheet, target, strength_colour, strength_flat, degree, reference=None, limit=2.2, region=None,
+               window=(0.0, 0.0, 1.0, 1.0), size=None):
+    """Return the gain map that maps the paper to the target colour, and a report.
+
+    The sheet is the whole sheet in linear light. The window holds the fractions of the
+    sheet that the output shows, and the size is its (width, height) in pixels, which
+    default to the size of the sheet. With a reference colour, the gain is uniform unless
+    the flat field strength is above zero. Otherwise the paper colour comes from the
+    paper pixels. A flat field strength above zero also removes the variation of the
+    lighting across the sheet. The strength of the colour correction blends the gain with
+    the identity in logarithmic space. Without a reliable paper estimate the gain is the
+    identity and the report warns.
     """
     report = {"warnings": []}
-    estimate = paper_surface(linear, degree, region=region) if (strength_flat > 0 or reference is None) else None
+    width, height = size or sheet.shape[1::-1]
+    estimate = paper_surface(sheet, degree, region=region) if (strength_flat > 0 or reference is None) else None
     reliable = estimate is not None and (region is not None or reliable_sides(estimate) >= 3)
     if estimate is not None:
-        report.update(paper_share=estimate["share"], sides=estimate["sides"])
+        report.update(paper_share=estimate["share"], sides=estimate["sides"], estimate=estimate)
     if (strength_flat > 0 or reference is None) and not reliable:
         report["warnings"].append("Le papier couvre trop peu les bords : aucune correction du papier. "
                                   "Utilisez le mode « zone », ou « aucune » si aucun papier n’est visible.")
         return np.ones(3, dtype=np.float32), report
+    target = np.asarray(target, dtype=np.float32)
     paper = np.asarray(reference, dtype=np.float32) if reference is not None else estimate["colour"]
     if estimate is not None and estimate["clipped"]:
         report["warnings"].append("Le papier est écrêté en blanc dans la photographie : gain uniforme, éclairage non corrigé.")
+        if reference is None:
+            # The clipped paper has no measurable colour. The gain only scales the luminance
+            # to that of the target, so that it does not tint the painting. The generator gives
+            # the clipped pixels themselves the chroma of the target.
+            paper = target / (target @ LUMINANCE)
     if estimate is not None and strength_flat > 0 and not estimate["clipped"]:
-        shape = (estimate["surface"] / np.maximum(estimate["colour"], 1e-4)) ** strength_flat
-        effective = paper * shape
+        shape = window_shape(estimate, window, width, height) ** strength_flat
+        effective = paper * shape[..., None]
+        report["variation"] = estimate["variation"]
+        if estimate["variation"] > VARIATION_WARNING:
+            report["warnings"].append(f"L’éclairage du papier varie de {estimate['variation']:.0%} sur la feuille : "
+                                      "vérifier les bords et les coins sur la planche de revue.")
     else:
         effective = paper
-    gain = (np.asarray(target, dtype=np.float32) / np.maximum(effective, 1e-4)) ** strength_colour
+    gain = (target / np.maximum(effective, 1e-4)) ** strength_colour
     peak = float(np.max(gain))
     report["gain_maximum"] = peak
     if peak > limit:
         report["warnings"].append(f"Gain {peak:.2f} supérieur à {limit} : photographie sous-exposée, bruit amplifié.")
-    return gain, report
+    return gain.astype(np.float32), report
 
 
 def unclipped_pixels(linear):
@@ -251,34 +337,63 @@ def variant_gain(linear, strength, limit=1.4):
 
 
 def black_point_proposal(pixels, limit):
-    """Propose a black point from the darkest 0.1 % of the pixels of 8-bit sRGB values.
+    """Propose a black point from 8-bit sRGB values, or 0 when no uniform veil of haze exists.
 
-    The darkest channel of each pixel estimates the veil of haze, since a dark area has
-    no light in any channel. The proposal does not exceed the limit of the catalogue.
+    Haze adds the same veil to the three channels of every pixel. The sheet is cut into
+    tiles. Each tile has a dark level, the mean of its darkest 2 % of pixels. A veil shows
+    when at least one sixth of the tiles have dark levels that agree within a few levels
+    and are near-neutral, which means that the darkest areas of the work share one grey
+    floor. A dark painted colour, a coloured shadow or a single dark corner does not
+    qualify, so the proposal stays 0 for them. The proposal does not exceed the limit
+    of the catalogue.
     """
-    darkest = pixels.reshape(-1, 3).min(axis=1)
-    return int(min(limit, np.percentile(darkest, 0.1)))
+    height, width = pixels.shape[:2]
+    levels_found, chromas = [], []
+    for row in range(VEIL_GRID):
+        for column in range(VEIL_GRID):
+            tile = pixels[row * height // VEIL_GRID:(row + 1) * height // VEIL_GRID,
+                          column * width // VEIL_GRID:(column + 1) * width // VEIL_GRID].reshape(-1, 3)
+            darkest = tile.min(axis=1)
+            dark = tile[darkest <= np.percentile(darkest, 2)].astype(np.float32).mean(axis=0)
+            levels_found.append(dark.min())
+            chromas.append(dark.max() - dark.min())
+    levels_found, chromas = np.array(levels_found), np.array(chromas)
+    neutral = chromas <= VEIL_NEUTRAL
+    if not neutral.any():
+        return 0
+    agree = neutral & (levels_found <= levels_found[neutral].min() + VEIL_AGREEMENT)
+    if agree.sum() < VEIL_GRID ** 2 / 6:
+        return 0
+    proposal = int(min(limit, np.median(levels_found[agree])))
+    return proposal if proposal >= VEIL_MINIMUM else 0
 
 
-def painted_zone(pixels, tolerance=0.07, region=None):
+def painted_zone(pixels, tolerance=0.07, region=None, estimate=None):
     """Return [left, top, right, bottom] fractions of the area that differs from the paper.
 
     Compare the sheet with its fitted paper surface. A pixel is painted when a channel
     differs from the surface by more than the tolerance. The outer border is ignored,
     since the deckled edge and the shadow of the sheet can differ from the paper.
+
+    Two masks are combined. The coarse mask compares the sheet at a size of 300 pixels,
+    where the paper grain averages out, and removes the specks with a 2 by 2 opening. The
+    fine mask keeps the strong, thin strokes (a pencil signature in the margin) that the
+    averaging weakens: a pixel of the full-size comparison that differs by more than
+    three times the tolerance. A speck of dust is a single pixel and does not survive
+    the check on the extent of the zone.
     """
     linear = decode(pixels)
-    estimate = paper_surface(linear, 2, region=region)
+    estimate = estimate or paper_surface(linear, 2, region=region)
     if estimate is None:
         return None
-    surface = estimate["surface"]
-    difference = np.abs(linear / np.maximum(surface, 1e-4) - 1).max(axis=2)
+    difference = np.abs(linear / np.maximum(estimate["surface"], 1e-4) - 1).max(axis=2)
     height, width = difference.shape
     scale = 300 / max(height, width)
-    difference = cv2.resize(difference, (round(width * scale), round(height * scale)), interpolation=cv2.INTER_AREA)
-    mask = (difference > tolerance).astype(np.uint8)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    size = (round(width * scale), round(height * scale))
+    coarse = (cv2.resize(difference, size, interpolation=cv2.INTER_AREA) > tolerance).astype(np.uint8)
+    coarse = cv2.morphologyEx(coarse, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    fine = cv2.resize((cv2.GaussianBlur(difference, (0, 0), 1.0) > 3 * tolerance).astype(np.uint8), size, interpolation=cv2.INTER_AREA) > 0
+    mask = cv2.morphologyEx(coarse | fine.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     rim_y, rim_x = max(2, round(mask.shape[0] * 0.02)), max(2, round(mask.shape[1] * 0.02))
     mask[:rim_y] = mask[-rim_y:] = 0
     mask[:, :rim_x] = mask[:, -rim_x:] = 0

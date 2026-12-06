@@ -21,7 +21,7 @@ white_reference:
   strength: 1
   variante: douce
 flat_field: null
-black_point: 24
+black_point: 0
 white_point: 255
 rotation: 0
 notes:

@@ -14,9 +14,10 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 SCRATCH = Path.home() / ".cache" / "guenola-sahut-scratch"
 REVIEW = SCRATCH / "revue"
 GENERATED = REVIEW / "images"
+ANALYSIS_SIZE = 1000
 SCRATCH.mkdir(parents=True, exist_ok=True)
-(SCRATCH / "tmp").mkdir(parents=True, exist_ok=True)
-os.environ["TMPDIR"] = str(SCRATCH / "tmp")
+(SCRATCH / "temporaire").mkdir(parents=True, exist_ok=True)
+os.environ["TMPDIR"] = str(SCRATCH / "temporaire")
 os.environ.setdefault("VIPS_DISC_THRESHOLD", "32m")
 os.environ.setdefault("VIPS_CONCURRENCY", "2")
 
@@ -294,24 +295,43 @@ def load_source(path):
     return image.autorot()
 
 
+BYTES_PER_SAMPLE = {"uchar": 1, "char": 1, "ushort": 2, "short": 2, "uint": 4, "int": 4, "float": 4,
+                    "complex": 8, "double": 8, "dpcomplex": 16}
+
+
+def is_interlaced_png(path):
+    """Tell whether a PNG file is interlaced. The decoder then holds the whole image in memory."""
+    with path.open("rb") as stream:
+        header = stream.read(29)
+    return len(header) == 29 and header[28] == 1
+
+
 def estimated_decoded_bytes(path):
     """Estimate the memory that a decoder needs to read a source, in bytes.
 
-    A JPEG or PNG file streams through the decoder with shrink on load and costs nothing
-    to estimate. A TIFF file with contiguous 8-bit RGB pixels is read from a file mapping.
-    Any other file may decode as a whole, so the estimate is its decoded size.
+    The decoded size is width times height times bands times the bytes of one sample
+    (a 16-bit file costs twice an 8-bit file). A JPEG file streams through the decoder
+    with shrink on load and costs nothing to estimate. A PNG file streams unless it is
+    interlaced. A TIFF file with contiguous 8-bit RGB pixels is read from a file mapping.
+    Any other TIFF file decodes one strip or one tile at a time, so the estimate is
+    the decoded size of its largest strip or tile: a file that stores all rows in one
+    strip costs its full decoded size. Any other format may decode as a whole.
     """
     suffix = path.suffix.lower()
-    if suffix in STREAMED_SUFFIXES:
+    if suffix in (".jpg", ".jpeg") or (suffix == ".png" and not is_interlaced_png(path)):
         return 0
     header = pyvips.Image.new_from_file(path)
-    decoded = header.width * header.height * header.bands * (2 if header.format in ("ushort", "short") else 1)
+    sample = BYTES_PER_SAMPLE.get(header.format, 4)
+    decoded = header.width * header.height * header.bands * sample
     if suffix in {".tif", ".tiff"}:
         with tifffile.TiffFile(path) as source:
             page = source.pages[0]
             if (page.is_memmappable and page.photometric == tifffile.PHOTOMETRIC.RGB
                     and page.axes == "YXS" and page.samplesperpixel == 3 and page.dtype == np.uint8):
                 return 0
+            if page.is_tiled:
+                return min(decoded, page.tilewidth * page.tilelength * (page.tiledepth or 1) * header.bands * sample)
+            return min(decoded, page.imagewidth * page.rowsperstrip * header.bands * sample)
     return decoded
 
 

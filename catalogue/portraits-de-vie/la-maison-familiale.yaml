@@ -16,10 +16,10 @@ crop:
 - - 125
   - 7400
 painted_zone:
-- 0.02
-- 0.0198
+- 0.0333
+- 0.0396
 - 0.98
-- 0.9802
+- 0.9752
 white_reference:
   mode: papier
   strength: 1
@@ -32,4 +32,5 @@ white_point: 255
 rotation: 0
 notes:
 - 'Rogner légèrement la marge blanche du scan. Conserver le papier qui sépare les vignettes. Le blanc
-  du scan est écrêté : le papier prend la couleur du catalogue.'
+  du scan est écrêté : la correction applique un gain uniforme, sans corriger l’éclairage, et les pixels
+  écrêtés prennent la teinte du papier du catalogue.'

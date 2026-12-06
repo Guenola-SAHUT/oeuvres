@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from commun import (
-    REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
+    ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
     pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
 )
 from correction import black_point_proposal, decode, paper_surface, painted_zone, reliable_sides
@@ -14,7 +14,6 @@ from geometrie import FULL_WINDOW, rectify, sheet_size
 
 SIZE_PATTERN = re.compile(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)(?!\d)", re.IGNORECASE)
 PREVIEW = REVIEW / "proposition"
-ANALYSIS_SIZE = 1000
 MINIMUM_CONTRAST = 12
 BACKGROUND_DISTANCE = 30
 BACKGROUND_SATURATION = 0.30
@@ -96,24 +95,46 @@ def detect_crop(pixels):
     return np.array(rectangle(width, height)), False
 
 
-def write_preview(pixels, corners, name, reference=None, zone=None, paper=None):
-    """Save the thumbnail with the crop (green), the white reference (red) and the painted zone (blue)."""
+def gain_panel(sheet, estimate):
+    """Draw the straightened sheet with the lighting gain and the paper pixels of the estimate.
+
+    The gain colours run from violet (0.8, the lighting is brighter than the reference)
+    to yellow (1.4, the lighting is darker). The paper pixels that the estimate uses
+    carry a red tint. The text gives the smallest and the largest gain.
+    """
+    height, width = sheet.shape[:2]
+    gain = 1 / np.maximum(cv2.resize(estimate["shape"], (width, height), interpolation=cv2.INTER_LINEAR), 1e-3)
+    colours = cv2.applyColorMap(np.clip((gain - 0.8) / 0.6 * 255, 0, 255).astype(np.uint8), cv2.COLORMAP_VIRIDIS)
+    canvas = (0.6 * cv2.cvtColor(sheet, cv2.COLOR_RGB2BGR) + 0.4 * colours).astype(np.uint8)
+    mask = cv2.resize(estimate["mask"].astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST) == 1
+    canvas[mask] = (0.5 * canvas[mask] + 0.5 * np.array([0, 0, 255])).astype(np.uint8)
+    text = f"gain {gain.min():.2f} a {gain.max():.2f}" + (" (papier ecrete)" if estimate["clipped"] else "")
+    cv2.putText(canvas, text, (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 4)
+    cv2.putText(canvas, text, (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    return canvas
+
+
+def write_preview(pixels, corners, name, reference=None, zone=None, estimate=None, sheet=None):
+    """Save the thumbnail with the crop (green), the white reference (red) and the painted zone (blue).
+
+    With a paper estimate, a second panel shows the straightened sheet with the gain map.
+    """
     PREVIEW.mkdir(parents=True, exist_ok=True)
     canvas = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR).copy()
     height, width = canvas.shape[:2]
-    if paper is not None:
-        mask = cv2.resize(paper.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST) == 1
-        canvas[mask] = (0.5 * canvas[mask] + 0.5 * np.array([0, 0, 255])).astype(np.uint8)
     cv2.polylines(canvas, [np.rint(corners).astype(np.int32)], True, (0, 200, 0), 3)
     if reference is not None:
         left, top, box_width, box_height = reference
         cv2.rectangle(canvas, (left, top), (left + box_width, top + box_height), (0, 0, 255), 3)
     if zone is not None:
         quad = np.array(corners, dtype=np.float32)
-        centre_x, centre_y = zone[0], zone[1]
         mapping = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad)
         points = cv2.perspectiveTransform(np.float32([[[zone[0], zone[1]], [zone[2], zone[1]], [zone[2], zone[3]], [zone[0], zone[3]]]]), mapping)
         cv2.polylines(canvas, [np.rint(points[0]).astype(np.int32)], True, (255, 120, 0), 2)
+    if estimate is not None and sheet is not None:
+        panel = gain_panel(sheet, estimate)
+        panel = cv2.resize(panel, (round(panel.shape[1] * height / panel.shape[0]), height), interpolation=cv2.INTER_AREA)
+        canvas = np.hstack([canvas, np.full((height, 8, 3), 255, np.uint8), panel])
     destination = PREVIEW / f"{name}.jpg"
     cv2.imwrite(str(destination), canvas, [cv2.IMWRITE_JPEG_QUALITY, 88])
     return destination
@@ -122,25 +143,20 @@ def write_preview(pixels, corners, name, reference=None, zone=None, paper=None):
 def analysis(settings, original, catalogue):
     """Compute the values that depend on the pixels: black point and painted zone.
 
-    Return a dictionary of settings values and the paper mask used for the zone.
+    The paper is estimated on the whole straightened sheet. Return a dictionary of
+    settings values, the paper estimate (or None) and the sheet.
     """
     corners = np.array(settings["crop"], dtype=np.float32)
     sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
-    values, paper = {}, None
     if settings["technique"] == "huile":
-        values["black_point"] = black_point_proposal(sheet, catalogue["black_limit"])
-        return values, paper
+        return {"black_point": black_point_proposal(sheet, catalogue["black_limit"])}, None, sheet
     if settings["white_reference"]["mode"] != "papier" or (settings["flat_field"] or {}).get("region"):
-        # Without a reliable paper estimate, or with a region that refers to the output image,
-        # the painted zone stays as the artist set it.
-        return {"painted_zone": settings["painted_zone"]}, paper
+        # Without a reliable paper estimate, or with a region that the artist set, the painted zone stays as set.
+        return {"painted_zone": settings["painted_zone"]}, None, sheet
     estimate = paper_surface(decode(sheet), 2)
     if estimate is None or reliable_sides(estimate) < 3:
-        values.update(painted_zone=None, white_reference={"mode": "aucune", "strength": 1}, flat_field=None)
-        return values, paper
-    values["painted_zone"] = painted_zone(sheet)
-    paper = estimate["mask"]
-    return values, paper
+        return {"painted_zone": None, "white_reference": {"mode": "aucune", "strength": 1}, "flat_field": None}, None, sheet
+    return {"painted_zone": painted_zone(sheet, estimate=estimate)}, estimate, sheet
 
 
 def propose(relative, technique, series, title, root, catalogue):
@@ -167,13 +183,13 @@ def propose(relative, technique, series, title, root, catalogue):
     }
     if oil:
         notes.append("Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.")
-    values, paper = analysis(settings, original, catalogue)
+    values, estimate, sheet = analysis(settings, original, catalogue)
     settings.update(values)
     if not oil and settings["white_reference"]["mode"] == "aucune":
         notes.append("Les bords ne donnent pas assez de papier. Aucune correction du papier.")
     if size:
         settings["size_cm"] = oriented_size(size, *sheet_size(np.array(crop, dtype=np.float32)))
-    return settings, pixels, corners, paper
+    return settings, pixels, corners, estimate, sheet
 
 
 def refresh(settings_path, root, catalogue):
@@ -182,7 +198,7 @@ def refresh(settings_path, root, catalogue):
     path = source_path(root, settings["source"])
     settings["source_sha256"] = source_digest(path)
     original = load_source(path)
-    values, paper = analysis(settings, original, catalogue)
+    values, estimate, sheet = analysis(settings, original, catalogue)
     for key in ("painted_zone", "black_point"):
         if key in values:
             settings[key] = values[key]
@@ -196,7 +212,7 @@ def refresh(settings_path, root, catalogue):
     if reference:
         factor = (scale / [original.width - 1, original.height - 1])
         reference = [round(reference[0] * factor[0]), round(reference[1] * factor[1]), round(reference[2] * factor[0]), round(reference[3] * factor[1])]
-    return write_preview(pixels, corners, settings_path.stem, reference, settings["painted_zone"], paper)
+    return write_preview(pixels, corners, settings_path.stem, reference, settings["painted_zone"], estimate, sheet)
 
 
 def main():
@@ -206,7 +222,8 @@ def main():
     parser.add_argument("--serie")
     parser.add_argument("--titre")
     parser.add_argument("--mettre-a-jour", nargs="+", metavar="YAML",
-                        help="Recalcule source_sha256, painted_zone et black_point de fichiers existants.")
+                        help="Recalcule source_sha256 de fichiers existants, painted_zone (aquarelles et sanguines en mode papier) "
+                             "et black_point (huiles).")
     arguments = parser.parse_args()
     try:
         root, catalogue = source_root(), load_catalogue()
@@ -222,11 +239,11 @@ def main():
         destination = REPOSITORY / "catalogue" / series / f"{filename}.yaml"
         if destination.exists():
             raise ValueError(f"Ce fichier existe déjà : {destination}")
-        settings, pixels, corners, paper = propose(arguments.source, arguments.technique, series, arguments.titre, root, catalogue)
+        settings, pixels, corners, estimate, sheet = propose(arguments.source, arguments.technique, series, arguments.titre, root, catalogue)
         destination.parent.mkdir(parents=True, exist_ok=True)
         save_settings(destination, settings)
         print(destination)
-        print(write_preview(pixels, corners, filename, None, settings["painted_zone"], paper))
+        print(write_preview(pixels, corners, filename, None, settings["painted_zone"], estimate, sheet))
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
         parser.exit(1, f"{error}\n")
 

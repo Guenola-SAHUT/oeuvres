@@ -9,22 +9,28 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    GENERATED, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, GENERATED, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
-from correction import decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
-from geometrie import FULL_WINDOW, is_axis_aligned, output_size, rectify, sheet_size
+from correction import LUMINANCE, decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
+from geometrie import FULL_WINDOW, rectify, sheet_size
 from metadonnees import write_metadata
 
 
 @dataclass
 class Prepared:
-    """A work after the geometry step and before the colour correction."""
+    """A work after the geometry step and before the colour correction.
+
+    The pixels are the output window. The sheet is the whole straightened sheet at the
+    analysis size, or None when the work needs no paper estimate. The estimate of the
+    paper uses the sheet, so that it does not depend on the window.
+    """
     path: Path
     settings: dict
     source: Path
     pixels: np.ndarray
+    sheet: np.ndarray | None
     window: tuple
     margin_pixels: float
     reference: np.ndarray | None
@@ -43,10 +49,11 @@ def painted_window(settings, corners, catalogue):
     sheet_width, sheet_height = sheet_size(corners)
     margin = catalogue["paper_margin"] * max((right - left) * sheet_width, (bottom - top) * sheet_height)
     window = (left - margin / sheet_width, top - margin / sheet_height, right + margin / sheet_width, bottom + margin / sheet_height)
-    # A side is short when the sheet holds less than half of the standard margin there.
+    # A side is short when the sheet holds less than the standard margin there. The margin is then not uniform.
     available = (left * sheet_width, top * sheet_height, (1 - right) * sheet_width, (1 - bottom) * sheet_height)
-    short = [name for name, space in zip(("gauche", "haut", "droite", "bas"), available) if space < margin / 2]
-    warnings = [f"Marge de papier inférieure à la moitié de la norme ({', '.join(short)}) : la feuille n’offre pas plus de papier."] if short else []
+    short = [name for name, space in zip(("gauche", "haut", "droite", "bas"), available) if space < 0.98 * margin]
+    warnings = [f"Marge de papier inférieure à la norme ({', '.join(short)}) : la feuille n’offre pas plus de papier, "
+                "la marge n’est pas uniforme."] if short else []
     window = tuple(min(1.0, max(0.0, value)) for value in window)
     return window, margin, warnings
 
@@ -110,16 +117,24 @@ def prepare(settings_path, root, catalogue):
     if size is not None and oriented_size(size, width, height) != list(size):
         raise ValueError(f"{settings_path} : size_cm est dans l’ordre inverse de l’image ({width} × {height} pixels). "
                          f"Écrivez {oriented_size(size, width, height)}.")
-    return Prepared(settings_path, settings, source, pixels, window, margin, colour, passthrough, warnings)
+    sheet = None
+    if reference["mode"] in ("papier", "zone") and not is_identity(settings, window):
+        sheet = rectify(original, corners, FULL_WINDOW, ANALYSIS_SIZE)
+    return Prepared(settings_path, settings, source, pixels, sheet, window, margin, colour, passthrough, warnings)
 
 
-def correct(prepared, catalogue, variant=None):
-    """Return the corrected 8-bit pixels and a report of the correction."""
+def correct(prepared, catalogue, variant=None, black_point=True):
+    """Return the corrected 8-bit pixels and a report of the correction.
+
+    With black_point false, the correction ignores the black point of the settings. The
+    review sheet uses it to show the effect of the black point.
+    """
     settings = prepared.settings
     report = {"warnings": list(prepared.warnings)}
-    if is_identity(settings, prepared.window) and variant in (None, "aucune"):
+    black = settings["black_point"] if black_point else 0
+    if is_identity(settings, prepared.window) and variant in (None, "aucune") and black == settings["black_point"]:
         return prepared.pixels, report
-    linear = levels(decode(prepared.pixels), settings["black_point"], settings["white_point"], catalogue["black_floor"])
+    linear = levels(decode(prepared.pixels), black, settings["white_point"], catalogue["black_floor"])
     reference = settings["white_reference"]
     mode, strength = reference["mode"], reference["strength"]
     flat = settings["flat_field"] or {"strength": 0, "degree": 2, "region": None}
@@ -127,7 +142,13 @@ def correct(prepared, catalogue, variant=None):
     gain = np.ones(3, dtype=np.float32)
     if mode in ("papier", "zone"):
         target = np.array([linear_level(value) for value in catalogue["paper_target"]], dtype=np.float32)
-        gain, details = paper_gain(linear, target, strength, flat["strength"], flat["degree"], prepared.reference, limit, flat["region"])
+        turned = settings["rotation"] in (90, 270)
+        height, width = prepared.pixels.shape[:2]
+        size = (height, width) if turned else (width, height)
+        gain, details = paper_gain(decode(prepared.sheet), target, strength, flat["strength"], flat["degree"], prepared.reference,
+                                   limit, flat["region"], prepared.window, size)
+        if settings["rotation"] and gain.ndim == 3:
+            gain = np.ascontiguousarray(np.rot90(gain, -settings["rotation"] // 90))
         report["warnings"].extend(details.pop("warnings"))
         report.update(details)
     elif mode == "variante" or variant is not None:
@@ -138,11 +159,6 @@ def correct(prepared, catalogue, variant=None):
             gain = variant_gain(linear, catalogue["variants"][name] * (strength if variant is None else 1))
         report["variant"] = name
     linear = linear * gain
-    if mode in ("papier", "zone") and strength >= 0.999:
-        # Pixels that the photograph clipped to white carry no colour. They are paper highlights
-        # and take the colour of the paper, so that a clipped corner shows no colour cast.
-        clipped_white = np.clip((decode(prepared.pixels).min(axis=2) - 0.94) / 0.045, 0, 1)[..., None]
-        linear = linear * (1 - clipped_white) + target * clipped_white
     peak = float(np.max(gain))
     # A pixel that the photograph already clipped to white stays white. Only the other pixels count.
     over = (linear > 1).any(axis=2) & (prepared.pixels.max(axis=2) < 252)
@@ -151,6 +167,15 @@ def correct(prepared, catalogue, variant=None):
         report["warnings"].append(f"{report['clipped']:.1%} des pixels dépassent le blanc après le gain et sont adoucis dans les hautes lumières.")
     if peak > 1:
         linear = roll_off(linear, catalogue["highlight_knee"])
+    if mode in ("papier", "zone") and strength >= 0.999:
+        # Pixels that the photograph clipped to white carry no colour. They are paper highlights
+        # and take the chroma of the paper, so that a clipped corner shows no colour cast. The
+        # blend runs after the roll-off. It changes the chroma only: it keeps the luminance of the
+        # pixel and never lowers a channel, so that a ramp of neutral greys stays in order in each channel.
+        clipped_white = np.clip((decode(prepared.pixels).min(axis=2) - 0.94) / 0.045, 0, 1)[..., None]
+        if clipped_white.any():
+            paper = target * ((linear @ LUMINANCE) / (target @ LUMINANCE))[..., None]
+            linear = np.maximum(linear * (1 - clipped_white) + paper * clipped_white, linear)
     return encode(linear), report
 
 

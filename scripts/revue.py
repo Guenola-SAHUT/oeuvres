@@ -22,15 +22,24 @@ VARIANT_LABELS = (("aucune", "Sans correction du blanc"), ("douce", "Douce"), ("
 
 
 def paper_probe(pixels, inset=0.03, size=0.025):
-    """Return the mean colour of the paper at the four corners of the image, inside the sheet."""
+    """Return the mean colour of the paper at the corners of the image that show paper.
+
+    A pixel is paper when its three channels are at least 200 and its channels differ by
+    at most 30. A corner counts when at least 60 % of its pixels are paper: a painted
+    corner is skipped, since it says nothing about the paper. The result is an array of
+    one mean colour per counted corner (it can be empty).
+    """
     height, width = pixels.shape[:2]
     patch = max(4, round(min(height, width) * size))
     colours = []
     for horizontal in (inset, 1 - inset):
         for vertical in (inset, 1 - inset):
             left, top = round(horizontal * width - patch / 2), round(vertical * height - patch / 2)
-            colours.append(pixels[top:top + patch, left:left + patch].reshape(-1, 3).mean(axis=0))
-    return np.array(colours)
+            block = pixels[top:top + patch, left:left + patch].reshape(-1, 3).astype(np.float32)
+            paper = (block.min(axis=1) >= 200) & (block.max(axis=1) - block.min(axis=1) <= 30)
+            if paper.mean() >= 0.6:
+                colours.append(block[paper].mean(axis=0))
+    return np.array(colours).reshape(-1, 3)
 
 
 def fit_cell(pixels):
@@ -50,21 +59,31 @@ def panels(path, root, catalogue):
         for name, label in VARIANT_LABELS:
             pixels, report = correct(prepared, catalogue, variant=name)
             detail = "choisie" if name == chosen and not settings["white_reference"].get("gains") else ""
+            if settings["black_point"]:
+                detail = (detail + " " if detail else "") + f"point noir {settings['black_point']}"
             if report["warnings"]:
                 detail = (detail + " ! " if detail else "! ") + "voir le terminal"
                 print(f"{path.stem} ({name}): " + " ".join(report["warnings"]))
             result.append((label, fit_cell(pixels), detail))
+        if settings["black_point"]:
+            # Show the chosen variant without the black point, to judge what the black point removes.
+            pixels, _ = correct(prepared, catalogue, variant=chosen, black_point=False)
+            result.append(("Choisie, sans point noir", fit_cell(pixels), "point noir 0"))
     else:
         pixels, report = correct(prepared, catalogue)
         detail = ""
         if settings["white_reference"]["mode"] != "aucune":
             probe = paper_probe(pixels)
-            detail = "papier " + " ".join(f"{value:.0f}" for value in probe.mean(axis=0)) + f" (écart {np.ptp(probe, axis=0).max():.0f})"
+            if len(probe):
+                detail = ("papier " + " ".join(f"{value:.0f}" for value in probe.mean(axis=0))
+                          + f" (écart {np.ptp(probe, axis=0).max():.0f}, {len(probe)} coins)")
+            else:
+                detail = "papier non mesuré (coins peints)"
         if report["warnings"]:
             print(f"{path.stem}: " + " ".join(report["warnings"]))
             detail += " !"
         result.append(("Correction", fit_cell(pixels), detail))
-    return settings["title"] + ("" if settings["valide"] else " (à valider)"), result
+    return settings["title"] + ("" if settings["valide"] else " (à valider)"), result, settings["technique"] == "huile"
 
 
 def block_size(count):
@@ -90,14 +109,15 @@ def review(paths, root, catalogue):
                 "Huiles : source, puis trois variantes de balance des blancs (l’artiste choisit)": []}
     keys = list(sections)
     for path in paths:
-        title, cells = panels(path, root, catalogue)
-        sections[keys[0] if len(cells) == 2 else keys[1]].append((title, cells))
+        title, cells, oil = panels(path, root, catalogue)
+        sections[keys[1] if oil else keys[0]].append((title, cells))
     title_font = ImageFont.truetype("DejaVuSans.ttf", size=17)
     label_font = ImageFont.truetype("DejaVuSans.ttf", size=13)
     heading_font = ImageFont.truetype("DejaVuSans-Bold.ttf", size=20)
     per_row = {keys[0]: 4, keys[1]: 2}
-    width = max(PADDING * 2 + per_row[key] * block_size(len(sections[key][0][1]))[0] + (per_row[key] - 1) * BLOCK_GAP
-                for key in keys if sections[key])
+    cell_counts = {key: max(len(cells) for _, cells in sections[key]) for key in keys if sections[key]}
+    width = max(PADDING * 2 + per_row[key] * block_size(cell_counts[key])[0] + (per_row[key] - 1) * BLOCK_GAP
+                for key in cell_counts)
     row_height = CELL_HEIGHT + LABEL_HEIGHT + 14
     height = PADDING * 2 + sum(36 + ((len(sections[key]) + per_row[key] - 1) // per_row[key]) * row_height for key in keys if sections[key])
     sheet = Image.new("RGB", (width, height), BACKGROUND)
@@ -110,7 +130,7 @@ def review(paths, root, catalogue):
         top += 36
         for index, (title, cells) in enumerate(sections[key]):
             column, row = index % per_row[key], index // per_row[key]
-            left = PADDING + column * (block_size(len(cells))[0] + BLOCK_GAP)
+            left = PADDING + column * (block_size(cell_counts[key])[0] + BLOCK_GAP)
             draw_block(sheet, drawing, (title_font, label_font), left, top + row * row_height, title, cells)
         top += ((len(sections[key]) + per_row[key] - 1) // per_row[key]) * row_height
     REVIEW.mkdir(parents=True, exist_ok=True)

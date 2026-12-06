@@ -14,9 +14,15 @@ def sheet_size(corners):
     return (top + bottom) / 2 + 1, (left + right) / 2 + 1
 
 
-def is_axis_aligned(corners):
-    return bool((corners[0][1] == corners[1][1] and corners[3][1] == corners[2][1]
-                 and corners[0][0] == corners[3][0] and corners[1][0] == corners[2][0]))
+def is_axis_aligned(corners, scale=1.0):
+    """Tell whether the quadrilateral is a rectangle within one output pixel.
+
+    The scale is the number of output pixels per source pixel. The skew is the largest
+    offset between the two corners of a side that should share a coordinate.
+    """
+    skew = max(abs(corners[0][1] - corners[1][1]), abs(corners[3][1] - corners[2][1]),
+               abs(corners[0][0] - corners[3][0]), abs(corners[1][0] - corners[2][0]))
+    return bool(skew * scale < 1)
 
 
 def output_size(corners, window, limit):
@@ -34,12 +40,16 @@ def rectify(image, corners, window, limit):
     The window holds the fractions [left, top, right, bottom] of the quadrilateral.
     The image is resampled once. For a source much larger than the output, an integer
     box reduction first averages whole pixels without interpolation, so that the warp
-    reads at most about two source pixels per output pixel and does not alias.
+    reads less than two reduced pixels per output pixel. The bicubic warp does not filter,
+    so a Gaussian blur removes the detail that the remaining ratio cannot represent
+    (sigma of 0.5 times the square root of the squared ratio minus one).
     """
     width, height = output_size(corners, window, limit)
     left, top, right, bottom = window
-    if is_axis_aligned(corners):
-        x0, y0, x1, y1 = (int(round(value)) for value in (corners[0][0], corners[0][1], corners[2][0], corners[2][1]))
+    scale = min(width / (sheet_size(corners)[0] * (right - left)), height / (sheet_size(corners)[1] * (bottom - top)))
+    if is_axis_aligned(corners, scale):
+        x0, x1 = (int(round(value)) for value in ((corners[0][0] + corners[3][0]) / 2, (corners[1][0] + corners[2][0]) / 2))
+        y0, y1 = (int(round(value)) for value in ((corners[0][1] + corners[1][1]) / 2, (corners[3][1] + corners[2][1]) / 2))
         sheet_width, sheet_height = x1 - x0 + 1, y1 - y0 + 1
         box = [x0 + round(left * (sheet_width - 1)), y0 + round(top * (sheet_height - 1)),
                x0 + round(right * (sheet_width - 1)), y0 + round(bottom * (sheet_height - 1))]
@@ -58,10 +68,14 @@ def rectify(image, corners, window, limit):
     x1, y1 = min(image.width - 1, x1), min(image.height - 1, y1)
     region = image.crop(int(x0), int(y0), int(x1 - x0 + 1), int(y1 - y0 + 1))
     sheet_width, sheet_height = sheet_size(corners)
-    reduction = max(1, math.floor(min(sheet_width / (width / (right - left)), sheet_height / (height / (bottom - top)))))
+    ratio = min(sheet_width / (width / (right - left)), sheet_height / (height / (bottom - top)))
+    reduction = max(1, math.floor(ratio))
     if reduction > 1:
         region = region.shrink(reduction, reduction)
     region = to_srgb(region).copy_memory()
+    remaining = ratio / reduction
+    if remaining > 1.05:
+        region = region.gaussblur(0.5 * math.sqrt(remaining ** 2 - 1), min_ampl=0.1).copy_memory()
     horizontal, vertical = pyvips.Image.xyz(width, height).bandsplit()
     unit_horizontal = left + (right - left) * horizontal / max(1, width - 1)
     unit_vertical = top + (bottom - top) * vertical / max(1, height - 1)
