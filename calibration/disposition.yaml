@@ -1,0 +1,98 @@
+# Layout of the calibration sheets.
+#
+# One file describes both sheets. The generator `scripts/feuille_calibration.py` draws the
+# printable files from it. The detector `scripts/calibration.py` reads the same numbers to find
+# the sheet in a photograph. A change here changes both. Print the sheets again after a change.
+#
+# Units: millimetres. The origin is the top left corner of the sheet. The x axis points right
+# and the y axis points down. A rectangle is [left, top, width, height].
+#
+# The printed sheet is trusted for geometry only (black ink on white paper). A home printer
+# gives no neutral grey, and office paper has optical brighteners. The colour reference is a
+# grey card that the painter lays on the sheet.
+
+version: 1
+
+# ArUco dictionary of OpenCV. A marker is a black square with a 4 by 4 pattern inside.
+dictionary: DICT_4X4_50
+
+# Grey cards that the detector recognises. The detector finds the flat grey area inside the zone
+# and compares the size of that area with these sizes (landscape: long side first).
+# The name of the card goes to `calibration.carte` in the settings of a work.
+cards:
+  calibrite-gray-balance-mini:
+    label: Calibrite ColorChecker Gray Balance Mini
+    size_mm: [109.0, 63.5]
+  caruba-charte-de-gris:
+    label: Caruba Charte de Gris Digital
+    size_mm: [130.0, 100.0]
+
+# Largest relative difference between the size of the flat area and the size of a card
+# for the detector to name that card.
+card_tolerance: 0.08
+
+variants:
+  # A4 portrait. The zone is large enough for the Caruba card (130 x 100 mm, frame with 2 mm of
+  # clearance on each side). The Calibrite card (109 x 63.5 mm) fits in the corner marked by the
+  # dashed outline.
+  a4:
+    label: Feuille A4
+    sheet_mm: [210, 297]
+    # The detector matches the outer corners of each marker to these positions. Identifiers are
+    # distinct between the variants. The order is top left, top right, bottom right, bottom left.
+    markers:
+      - {identifier: 0, position_mm: [10, 10], size_mm: 30}
+      - {identifier: 1, position_mm: [170, 10], size_mm: 30}
+      - {identifier: 2, position_mm: [170, 257], size_mm: 30}
+      - {identifier: 3, position_mm: [10, 257], size_mm: 30}
+    # Ruler along two edges. `start_mm` is the zero. `direction` is the unit vector of the
+    # ruler. `side` is the unit vector from the line to the ticks.
+    rulers:
+      - {start_mm: [46, 11], direction: [1, 0], side: [0, 1], length_mm: 120}
+      - {start_mm: [11, 48], direction: [0, 1], side: [1, 0], length_mm: 200}
+    # Segment of known length. The painter measures it on paper to check the print scale.
+    print_check: {start_mm: [55, 94], length_mm: 100}
+    references:
+      carte-grise:
+        type: grey_card
+        zone_mm: [38, 120, 134, 104]
+        # Guides for the supported cards. They are printed under the card.
+        outlines:
+          caruba-charte-de-gris: [40, 122, 130, 100]
+          calibrite-gray-balance-mini: [40, 122, 109, 63.5]
+        # Blank paper. The detector compares the grey card with this paper. Print nothing here.
+        paper_mm: [148, 230, 48, 16]
+
+  # Strip, to cut from an A4 landscape page that holds two strips (2 x 105 mm = 210 mm).
+  # The zone fits the Calibrite card (109 x 63.5 mm, frame with 2.5 mm of clearance).
+  bande:
+    label: Bande
+    sheet_mm: [297, 105]
+    markers:
+      - {identifier: 4, position_mm: [8, 8], size_mm: 20}
+      - {identifier: 5, position_mm: [269, 8], size_mm: 20}
+      - {identifier: 6, position_mm: [269, 77], size_mm: 20}
+      - {identifier: 7, position_mm: [8, 77], size_mm: 20}
+    rulers:
+      - {start_mm: [34, 10], direction: [1, 0], side: [0, 1], length_mm: 110}
+      - {start_mm: [11, 34], direction: [0, 1], side: [1, 0], length_mm: 38}
+    print_check: {start_mm: [36, 30], length_mm: 100}
+    references:
+      carte-grise:
+        type: grey_card
+        zone_mm: [150, 18.5, 114, 68]
+        outlines:
+          calibrite-gray-balance-mini: [152.5, 20.75, 109, 63.5]
+        paper_mm: [272, 38, 14, 28]
+
+# A future ColorChecker chart is a reference of another type. It does not replace the grey card.
+# Add it to the `references` of a variant, next to `carte-grise`, with this shape:
+#
+#   colour-chart:
+#     type: patches
+#     zone_mm: [left, top, width, height]
+#     patches:
+#       - {name: neutral-5, rectangle_mm: [left, top, width, height], srgb: [200, 200, 200]}
+#
+# The detector refuses a reference of an unknown type with a clear message. Implement the type in
+# `scripts/calibration.py` (function `measure_reference`) before you add such a reference.

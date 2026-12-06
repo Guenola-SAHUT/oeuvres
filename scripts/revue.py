@@ -6,7 +6,8 @@ the source and three variants of the white balance, so that the artist can choos
 
 from PIL import Image, ImageDraw, ImageFont
 
-from commun import REVIEW, catalogue_files, load_catalogue, np, pyvips, selection_parser, source_root, thumbnail
+from calibration import describe
+from commun import REVIEW, catalogue_files, load_catalogue, load_source, np, pyvips, selection_parser, source_root, thumbnail
 from generer import correct, prepare
 
 
@@ -15,7 +16,7 @@ CELL_HEIGHT = 240
 GAP = 8
 BLOCK_GAP = 30
 PADDING = 22
-LABEL_HEIGHT = 52
+LABEL_HEIGHT = 84
 BACKGROUND = "#eeeae3"
 TEXT = "#2b2926"
 VARIANT_LABELS = (("aucune", "Sans correction du blanc"), ("douce", "Douce"), ("forte", "Forte"))
@@ -48,13 +49,37 @@ def fit_cell(pixels):
     return image
 
 
+def source_cell(prepared):
+    """Return the source thumbnail. With a calibration, outline the sheet (orange) and the crop (green)."""
+    pixels = thumbnail(prepared.source, 2 * CELL_WIDTH).numpy()
+    calibration = prepared.settings["calibration"]
+    if calibration:
+        image = Image.fromarray(np.ascontiguousarray(pixels))
+        original = load_source(prepared.source)
+        factor = np.array([image.width / original.width, image.height / original.height])
+        drawing = ImageDraw.Draw(image)
+        for points, colour in ((calibration["feuille"], "#ff8c00"), (prepared.settings["crop"], "#00c800")):
+            outline = [tuple(point) for point in (np.array(points, dtype=float) * factor).tolist()]
+            drawing.line(outline + [outline[0]], fill=colour, width=2)
+        pixels = np.array(image)
+    return fit_cell(pixels)
+
+
 def panels(path, root, catalogue):
     """Return the labelled panels of one work as (label, image, detail) and the title."""
     prepared = prepare(path, root, catalogue)
     settings = prepared.settings
-    source = fit_cell(thumbnail(prepared.source, 2 * CELL_WIDTH).numpy())
-    result = [("Source", source, "")]
-    if settings["technique"] == "huile":
+    result = [("Source", source_cell(prepared), "")]
+    if settings["calibration"]:
+        pixels, report = correct(prepared, catalogue)
+        detail = "\n".join(describe(settings["calibration"]))
+        if settings["black_point"]:
+            detail += f"\npoint noir {settings['black_point']}"
+        if report["warnings"]:
+            detail += " !"
+            print(f"{path.stem}: " + " ".join(report["warnings"]))
+        result.append(("Étalonnée avec la feuille", fit_cell(pixels), detail))
+    elif settings["technique"] == "huile":
         chosen = settings["white_reference"].get("variante") if settings["white_reference"]["mode"] == "variante" else "aucune"
         for name, label in VARIANT_LABELS:
             pixels, report = correct(prepared, catalogue, variant=name)
@@ -96,17 +121,18 @@ def draw_block(sheet, drawing, fonts, left, top, title, cells):
         x = left + index * (CELL_WIDTH + GAP)
         sheet.paste(image, (x + (CELL_WIDTH - image.width) // 2, top + (CELL_HEIGHT - image.height) // 2))
         drawing.text((x + CELL_WIDTH // 2, top + 3), label, fill="#ffffff", font=label_font, anchor="mt", stroke_width=2, stroke_fill="#000000")
-        if detail:
-            drawing.text((x + CELL_WIDTH // 2, top + CELL_HEIGHT + 2), detail, fill=TEXT, font=label_font, anchor="mt")
+        for number, line in enumerate(detail.split("\n") if detail else []):
+            drawing.text((x + CELL_WIDTH // 2, top + CELL_HEIGHT + 2 + 15 * number), line, fill=TEXT, font=label_font, anchor="mt")
     width, _ = block_size(len(cells))
-    drawing.text((left + width // 2, top + CELL_HEIGHT + 22), title, fill=TEXT, font=title_font, anchor="mt")
+    rows = max([detail.count("\n") + 1 for _, _, detail in cells if detail] or [1])
+    drawing.text((left + width // 2, top + CELL_HEIGHT + 7 + 15 * rows), title, fill=TEXT, font=title_font, anchor="mt")
 
 
 def review(paths, root, catalogue):
     if not paths:
         raise ValueError("Aucune œuvre dans le catalogue.")
     sections = {"Aquarelles et sanguines : source, puis correction du papier": [],
-                "Huiles : source, puis trois variantes de balance des blancs (l’artiste choisit)": []}
+                "Huiles : source, puis étalonnage avec la feuille, ou trois variantes de balance des blancs (l’artiste choisit)": []}
     keys = list(sections)
     for path in paths:
         title, cells, oil = panels(path, root, catalogue)

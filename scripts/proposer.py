@@ -4,6 +4,7 @@ import argparse
 import re
 from pathlib import Path
 
+from calibration import OVERLAP_LIMIT, calibrate, compare_sizes, detect_sheet, mask_sheet, overlap_share
 from commun import (
     ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
     pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
@@ -70,20 +71,27 @@ def outside_is_background(pixels, corners):
     return saturation <= BACKGROUND_SATURATION and spread <= BACKGROUND_SPREAD and distance >= BACKGROUND_DISTANCE
 
 
-def detect_crop(pixels):
+def detect_crop(pixels, outline=None):
     """Return the corners of the artwork and whether they are trusted.
 
     A crop is proposed only when the contour is a convex quadrilateral with contrast on
     its four edges and a plain, near-neutral background outside it. Otherwise the whole
-    frame is returned.
+    frame is returned. The outline of the calibration sheet, when given, is painted with the
+    colour of the wall first, so that the sheet next to the work does not hide its contour.
+    The sheet takes room in the photograph, so the contour must then cover a quarter of the
+    frame instead of a half.
     """
     height, width = pixels.shape[:2]
+    if outline is not None:
+        pixels = mask_sheet(pixels, outline)
     grey = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
     edges = cv2.Canny(cv2.GaussianBlur(grey, (5, 5), 0), 35, 100)
     edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    # Next to a sheet, a stroke of the painting can join the outline in the edge map. The convex hull drops it.
+    contours = [cv2.convexHull(contour) for contour in contours] if outline is not None else contours
     for contour in sorted(contours, key=cv2.contourArea, reverse=True):
-        if cv2.contourArea(contour) < 0.5 * width * height:
+        if cv2.contourArea(contour) < (0.25 if outline is not None else 0.5) * width * height:
             break
         polygon = cv2.approxPolyDP(contour, 0.02 * cv2.arcLength(contour, True), True)
         if len(polygon) == 4 and cv2.isContourConvex(polygon):
@@ -114,15 +122,18 @@ def gain_panel(sheet, estimate):
     return canvas
 
 
-def write_preview(pixels, corners, name, reference=None, zone=None, estimate=None, sheet=None):
+def write_preview(pixels, corners, name, reference=None, zone=None, estimate=None, sheet=None, outline=None):
     """Save the thumbnail with the crop (green), the white reference (red) and the painted zone (blue).
 
     With a paper estimate, a second panel shows the straightened sheet with the gain map.
+    The outline of the calibration sheet, when given, is orange.
     """
     PREVIEW.mkdir(parents=True, exist_ok=True)
     canvas = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR).copy()
     height, width = canvas.shape[:2]
     cv2.polylines(canvas, [np.rint(corners).astype(np.int32)], True, (0, 200, 0), 3)
+    if outline is not None:
+        cv2.polylines(canvas, [np.rint(outline).astype(np.int32)], True, (0, 140, 255), 3)
     if reference is not None:
         left, top, box_width, box_height = reference
         cv2.rectangle(canvas, (left, top), (left + box_width, top + box_height), (0, 0, 255), 3)
@@ -159,19 +170,59 @@ def analysis(settings, original, catalogue):
     return {"painted_zone": painted_zone(sheet, estimate=estimate)}, estimate, sheet
 
 
-def propose(relative, technique, series, title, root, catalogue):
+class Options:
+    """Choices about the calibration sheet, from the command line."""
+
+    def __init__(self, sheet="auto", card=None, exposure=None):
+        self.sheet, self.card, self.exposure = sheet, card, exposure
+
+
+def find_sheet(original, oil, options):
+    """Return the calibration sheet of an oil painting photograph, or None when it has none.
+
+    Raise a ValueError when markers exist but too few, or when the sheet is required and missing.
+    """
+    if options.sheet == "never":
+        return None
+    if not oil:
+        if options.sheet == "required":
+            raise ValueError("La feuille de calibration s’applique aux huiles.")
+        return None
+    try:
+        sheet = detect_sheet(original)
+    except ValueError as error:
+        raise ValueError(f"{error} Si la photographie n’a pas de feuille de calibration, ajoutez --sans-feuille.") from error
+    if sheet is None and options.sheet == "required":
+        raise ValueError("Aucun marqueur de la feuille de calibration dans la photographie.")
+    return sheet
+
+
+def to_analysis(points, original, pixels):
+    """Convert source pixel coordinates to the coordinates of the analysis thumbnail."""
+    height, width = pixels.shape[:2]
+    scale = np.array([original.width - 1, original.height - 1]) / [max(1, width - 1), max(1, height - 1)]
+    return np.asarray(points, dtype=np.float64) / scale
+
+
+def propose(relative, technique, series, title, root, catalogue, options=None):
+    options = options or Options()
     path = source_path(root, relative)
     original = load_source(path)
     pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
     height, width = pixels.shape[:2]
-    corners, found = detect_crop(pixels)
+    oil = technique == "huile"
+    marked = find_sheet(original, oil, options)
+    outline = to_analysis(marked.outline, original, pixels) if marked else None
+    corners, found = detect_crop(pixels, outline)
+    if marked and found and overlap_share(corners, outline) > OVERLAP_LIMIT:
+        corners, found = np.array(rectangle(width, height)), False
     notes = ["Vérifier le cadrage proposé sur la photographie." if found else
-             "Aucun contour net avec un fond uni. Le cadrage conserve toute la source."]
+             ("Aucun contour net de l’œuvre à côté de la feuille. Réglez crop sur les quatre coins de l’œuvre, sans la feuille."
+              if marked else "Aucun contour net avec un fond uni. Le cadrage conserve toute la source.")]
     scale = np.array([original.width - 1, original.height - 1]) / [max(1, width - 1), max(1, height - 1)]
     crop = np.rint(corners * scale).astype(int).tolist()
     match = SIZE_PATTERN.search(path.stem)
     size = [float(value.replace(",", ".")) for value in match.groups()] if match else None
-    oil = technique == "huile"
     settings = {
         "source": relative, "source_sha256": source_digest(path), "title": title, "technique": technique,
         "series": series, "size_cm": size, "valide": False, "presentation": "image" if oil else "papier",
@@ -181,7 +232,23 @@ def propose(relative, technique, series, title, root, catalogue):
         "flat_field": None if oil else {"strength": 1, "degree": 2},
         "black_point": 0, "white_point": 255, "rotation": 0, "notes": notes,
     }
-    if oil:
+    warnings = []
+    if marked:
+        block, warnings = calibrate(original, marked, np.array(crop, dtype=np.float64) if found else None, catalogue,
+                                    bool(options.exposure), options.card)
+        settings["calibration"] = block
+        settings["white_reference"] = {"mode": "aucune", "strength": 1}
+        notes.append(f"Étalonnage avec la feuille « {block['disposition'] } » et la carte « {block['carte']} » : "
+                     "gains, échelle et taille viennent de la photographie.")
+        measured = block["taille_mesuree_cm"]
+        if measured and size:
+            difference = compare_sizes(measured, size)
+            if difference:
+                warnings.append(difference + " Le nom du fichier garde la priorité dans size_cm.")
+        elif measured:
+            size = measured
+        notes.extend(f"Attention : {warning}" for warning in warnings)
+    elif oil:
         notes.append("Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.")
     values, estimate, sheet = analysis(settings, original, catalogue)
     settings.update(values)
@@ -189,11 +256,15 @@ def propose(relative, technique, series, title, root, catalogue):
         notes.append("Les bords ne donnent pas assez de papier. Aucune correction du papier.")
     if size:
         settings["size_cm"] = oriented_size(size, *sheet_size(np.array(crop, dtype=np.float32)))
-    return settings, pixels, corners, estimate, sheet
+    return settings, pixels, corners, estimate, sheet, outline, warnings
 
 
-def refresh(settings_path, root, catalogue):
-    """Update source_sha256 and the values computed from the pixels of an existing entry."""
+def refresh(settings_path, root, catalogue, options=None):
+    """Update source_sha256 and the values computed from the pixels of an existing entry.
+
+    An entry with a calibration measures the sheet again: gains, scale, outline and measured size.
+    """
+    options = options or Options()
     settings = load_settings(settings_path)
     path = source_path(root, settings["source"])
     settings["source_sha256"] = source_digest(path)
@@ -204,15 +275,30 @@ def refresh(settings_path, root, catalogue):
             settings[key] = values[key]
     if "white_reference" in values:
         print(f"{settings_path.stem} : les bords ne donnent pas assez de papier. Vérifiez white_reference et flat_field.")
-    save_settings(settings_path, settings)
     pixels = thumbnail(path, ANALYSIS_SIZE).numpy()
+    outline = None
+    if settings["calibration"]:
+        marked = detect_sheet(original)
+        if marked is None:
+            raise ValueError(f"{settings_path} : aucun marqueur de la feuille de calibration dans la photographie.")
+        exposure = settings["calibration"]["exposition"] if options.exposure is None else options.exposure
+        crop = None if overlap_share(settings["crop"], marked.outline) > OVERLAP_LIMIT else np.array(settings["crop"], dtype=np.float64)
+        settings["calibration"], warnings = calibrate(original, marked, crop, catalogue, exposure, options.card)
+        if settings["size_cm"] and settings["calibration"]["taille_mesuree_cm"]:
+            difference = compare_sizes(settings["calibration"]["taille_mesuree_cm"], settings["size_cm"])
+            if difference:
+                warnings.append(difference)
+        for warning in warnings:
+            print(f"{settings_path.stem} : attention : {warning}")
+        outline = to_analysis(marked.outline, original, pixels)
+    save_settings(settings_path, settings)
     scale = np.array(pixels.shape[1::-1]) - 1
     corners = np.array(settings["crop"], dtype=np.float32) * scale / [original.width - 1, original.height - 1]
     reference = settings["white_reference"].get("rectangle")
     if reference:
         factor = (scale / [original.width - 1, original.height - 1])
         reference = [round(reference[0] * factor[0]), round(reference[1] * factor[1]), round(reference[2] * factor[0]), round(reference[3] * factor[1])]
-    return write_preview(pixels, corners, settings_path.stem, reference, settings["painted_zone"], estimate, sheet)
+    return write_preview(pixels, corners, settings_path.stem, reference, settings["painted_zone"], estimate, sheet, outline)
 
 
 def main():
@@ -222,14 +308,22 @@ def main():
     parser.add_argument("--serie")
     parser.add_argument("--titre")
     parser.add_argument("--mettre-a-jour", nargs="+", metavar="YAML",
-                        help="Recalcule source_sha256 de fichiers existants, painted_zone (aquarelles et sanguines en mode papier) "
-                             "et black_point (huiles).")
+                        help="Recalcule source_sha256 de fichiers existants, painted_zone (aquarelles et sanguines en mode papier), "
+                             "black_point (huiles) et calibration (huiles photographiées avec la feuille).")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--feuille", action="store_true", help="Exige la feuille de calibration dans la photographie (huiles).")
+    group.add_argument("--sans-feuille", action="store_true", help="Ignore la feuille de calibration, même si elle est visible.")
+    parser.add_argument("--carte", help="Nom de la carte grise posée sur la feuille, si la détection se trompe.")
+    parser.add_argument("--exposition", action=argparse.BooleanOptionalAction, default=None,
+                        help="Fixe aussi l’exposition : la carte grise prend le niveau card_level du catalogue.")
     arguments = parser.parse_args()
+    options = Options("required" if arguments.feuille else "never" if arguments.sans_feuille else "auto",
+                      arguments.carte, arguments.exposition)
     try:
         root, catalogue = source_root(), load_catalogue()
         if arguments.mettre_a_jour:
             for name in arguments.mettre_a_jour:
-                print(refresh(Path(name), root, catalogue))
+                print(refresh(Path(name), root, catalogue, options))
             return
         if not (arguments.source and arguments.technique and arguments.serie and arguments.titre):
             parser.error("Indiquez la source, --technique, --serie et --titre, ou utilisez --mettre-a-jour.")
@@ -239,11 +333,14 @@ def main():
         destination = REPOSITORY / "catalogue" / series / f"{filename}.yaml"
         if destination.exists():
             raise ValueError(f"Ce fichier existe déjà : {destination}")
-        settings, pixels, corners, estimate, sheet = propose(arguments.source, arguments.technique, series, arguments.titre, root, catalogue)
+        settings, pixels, corners, estimate, sheet, outline, warnings = propose(
+            arguments.source, arguments.technique, series, arguments.titre, root, catalogue, options)
         destination.parent.mkdir(parents=True, exist_ok=True)
         save_settings(destination, settings)
         print(destination)
-        print(write_preview(pixels, corners, filename, None, settings["painted_zone"], estimate, sheet))
+        print(write_preview(pixels, corners, filename, None, settings["painted_zone"], estimate, sheet, outline))
+        for warning in warnings:
+            print(f"attention : {warning}")
     except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
         parser.exit(1, f"{error}\n")
 

@@ -19,3 +19,6 @@ variants:
 # Longest side of a web image, in pixels.
 size_limit: 2500
 jpeg_quality: 90
+# Output level (sRGB, 0 to 255) of the grey card when a calibration sets the exposure.
+# The level 118 is the level of a grey card with a reflectance of 18 %.
+card_level: 118

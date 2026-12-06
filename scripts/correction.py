@@ -27,8 +27,8 @@ VEIL_MINIMUM = 5
 
 
 def decode(pixels):
-    """Convert 8-bit sRGB values to linear light."""
-    table = np.arange(256, dtype=np.float32) / 255
+    """Convert 8-bit or 16-bit sRGB values to linear light."""
+    table = np.arange(np.iinfo(pixels.dtype).max + 1, dtype=np.float32) / np.iinfo(pixels.dtype).max
     table = np.where(table <= 0.04045, table / 12.92, ((table + 0.055) / 1.055) ** 2.4).astype(np.float32)
     return table[pixels]
 

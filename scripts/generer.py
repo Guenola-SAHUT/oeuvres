@@ -9,10 +9,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, GENERATED, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, GENERATED, HEIF_SUFFIXES, catalogue_files, crop_corners, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
+from calibration import OVERLAP_LIMIT, SIZE_DIFFERENCE, overlap_share
 from correction import LUMINANCE, decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
 from geometrie import FULL_WINDOW, rectify, sheet_size
 from metadonnees import write_metadata
@@ -58,6 +59,25 @@ def painted_window(settings, corners, catalogue):
     return window, margin, warnings
 
 
+def check_calibration_geometry(settings_path, settings, corners):
+    """Stop when the crop contains the calibration sheet. Return a warning when the sizes disagree."""
+    calibration = settings["calibration"]
+    if not calibration:
+        return []
+    share = overlap_share(corners, calibration["feuille"])
+    if share > OVERLAP_LIMIT:
+        raise ValueError(f"{settings_path} : le cadrage contient la feuille de calibration ({share:.0%} du cadrage). "
+                         "Réglez crop sur les coins de l’œuvre, sans la feuille.")
+    measured, declared = calibration["taille_mesuree_cm"], settings["size_cm"]
+    if measured and declared:
+        declared = oriented_size(declared, *measured)
+        difference = max(abs(value / reference - 1) for value, reference in zip(measured, declared))
+        if difference > SIZE_DIFFERENCE:
+            return [f"La taille mesurée avec la feuille ({measured[0]:.1f} × {measured[1]:.1f} cm) diffère de {difference:.1%} "
+                    f"de size_cm ({declared[0]:g} × {declared[1]:g} cm). Vérifiez le cadrage et la feuille."]
+    return []
+
+
 def reference_colour(image, reference):
     left, top, width, height = reference["rectangle"]
     if not (0 <= left < left + width <= image.width and 0 <= top < top + height <= image.height):
@@ -72,8 +92,8 @@ def reference_colour(image, reference):
 def is_identity(settings, window):
     reference = settings["white_reference"]
     flat = settings["flat_field"]
-    colour_free = reference["mode"] == "aucune" or (
-        reference["mode"] == "variante" and reference["variante"] == "aucune" and not reference.get("gains"))
+    colour_free = not settings["calibration"] and (reference["mode"] == "aucune" or (
+        reference["mode"] == "variante" and reference["variante"] == "aucune" and not reference.get("gains")))
     return (colour_free and not (flat and flat["strength"] > 0) and settings["black_point"] == 0
             and settings["white_point"] == 255 and not settings["rotation"] and window == FULL_WINDOW)
 
@@ -101,9 +121,10 @@ def prepare(settings_path, root, catalogue):
     original = load_source(source)
     corners = crop_corners(settings["crop"], original.width, original.height)
     window, margin, warnings = painted_window(settings, corners, catalogue)
+    warnings.extend(check_calibration_geometry(settings_path, settings, corners))
     reference = settings["white_reference"]
     colour = reference_colour(original, reference) if reference["mode"] == "zone" else None
-    header = pyvips.Image.new_from_file(source)
+    header = original if source.suffix.lower() in HEIF_SUFFIXES else pyvips.Image.new_from_file(source)
     passthrough = can_pass_through(source, header, settings, window, limit)
     if window == FULL_WINDOW and settings["crop"] == rectangle(original.width, original.height):
         pixels = thumbnail(source, limit).numpy()
@@ -140,7 +161,14 @@ def correct(prepared, catalogue, variant=None, black_point=True):
     flat = settings["flat_field"] or {"strength": 0, "degree": 2, "region": None}
     limit = catalogue["gain_limit"]
     gain = np.ones(3, dtype=np.float32)
-    if mode in ("papier", "zone"):
+    calibration = settings["calibration"]
+    if calibration:
+        # The grey card of the sheet gives the gains. They replace the guess of the variants.
+        gain = np.array(calibration["gains"], dtype=np.float32)
+        report["calibration"] = calibration["carte"]
+        if gain.max() > limit:
+            report["warnings"].append(f"Gain {gain.max():.2f} supérieur à {limit} : photographie sous-exposée, bruit amplifié.")
+    elif mode in ("papier", "zone"):
         target = np.array([linear_level(value) for value in catalogue["paper_target"]], dtype=np.float32)
         turned = settings["rotation"] in (90, 270)
         height, width = prepared.pixels.shape[:2]

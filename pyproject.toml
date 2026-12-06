@@ -6,6 +6,7 @@ dependencies = [
     "numpy>=2.2",
     "opencv-python-headless>=4.11",
     "pillow>=11.3",
+    "pillow-heif>=1.0",
     "pyvips[binary]>=3.0",
     "pyyaml>=6.0.2",
     "tifffile>=2025.10.16",

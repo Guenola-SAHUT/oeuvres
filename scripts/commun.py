@@ -23,6 +23,7 @@ os.environ.setdefault("VIPS_CONCURRENCY", "2")
 
 import cv2
 import numpy as np
+import pillow_heif
 import pyvips
 import tifffile
 import yaml
@@ -33,6 +34,7 @@ cv2.setNumThreads(1)
 LARGE_TIFF = 150_000_000
 DECODED_LIMIT = 1_500_000_000
 STREAMED_SUFFIXES = {".jpg", ".jpeg", ".png"}
+HEIF_SUFFIXES = {".heic", ".heif"}
 LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png", ".bmp", ".jp2"}
 LARGE_SOURCE = 200_000_000
 DIGEST_EDGE = 8 * 1024 * 1024
@@ -45,10 +47,12 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".g
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
     "source", "source_sha256", "title", "technique", "series", "size_cm", "valide", "presentation",
-    "crop", "painted_zone", "white_reference", "flat_field", "black_point", "white_point",
+    "crop", "painted_zone", "white_reference", "calibration", "flat_field", "black_point", "white_point",
     "rotation", "notes",
 )
-OPTIONAL_KEYS = {"painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm"}
+OPTIONAL_KEYS = {"painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
+CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "exposition", "echelle_millimetres_par_pixel", "feuille",
+                    "taille_mesuree_cm"}
 CATALOGUE_KEYS = {
     "paper_target": "Target colour of the paper, three values from 0 to 255.",
     "paper_margin": "Margin around the painted zone, as a fraction of its long side.",
@@ -59,6 +63,7 @@ CATALOGUE_KEYS = {
     "variants": "Strength of each variant of the white balance of oil paintings.",
     "size_limit": "Longest side of a web image, in pixels.",
     "jpeg_quality": "JPEG quality from 1 to 100.",
+    "card_level": "Output level, from 0 to 255, of the grey card when a calibration sets the exposure.",
 }
 
 
@@ -166,12 +171,49 @@ def load_catalogue():
     check_number(data["gain_limit"], "gain_limit", 1, 10)
     check_number(data["size_limit"], "size_limit", 256, 20000)
     check_number(data["jpeg_quality"], "jpeg_quality", 1, 100)
+    check_number(data["card_level"], "card_level", 30, 230)
     variants = data["variants"]
     if not isinstance(variants, dict) or set(variants) != {"douce", "forte"}:
         raise ValueError("variants doit définir « douce » et « forte ».")
     for name, strength in variants.items():
         check_number(strength, f"variants.{name}", 0, 1)
     return data
+
+
+def check_calibration(calibration, where, oil, mode):
+    """Check the `calibration` block of a settings file. It replaces the white balance variant of an oil painting."""
+    if not isinstance(calibration, dict):
+        raise ValueError(f"{where} : calibration doit être un dictionnaire ou null.")
+    if not oil:
+        raise ValueError(f"{where} : la calibration avec la feuille s’applique aux huiles.")
+    if mode == "variante":
+        raise ValueError(f"{where} : calibration remplace la variante. Mettez white_reference.mode à « aucune ».")
+    check_keys(calibration, CALIBRATION_KEYS, f"{where} calibration")
+    missing = [key for key in ("source", "disposition", "carte", "gains", "echelle_millimetres_par_pixel", "feuille") if key not in calibration]
+    if missing:
+        raise ValueError(f"{where} calibration : clés manquantes : {', '.join(missing)}.")
+    if calibration["source"] != "feuille":
+        raise ValueError(f"{where} calibration.source doit valoir « feuille ».")
+    for key in ("disposition", "carte"):
+        if not isinstance(calibration[key], str) or not calibration[key]:
+            raise ValueError(f"{where} calibration.{key} doit être un nom.")
+    gains = calibration["gains"]
+    if not isinstance(gains, list) or len(gains) != 3:
+        raise ValueError(f"{where} calibration.gains doit contenir trois gains.")
+    for gain in gains:
+        check_number(gain, f"{where} calibration.gains", 0.2, 8)
+    check_number(calibration["echelle_millimetres_par_pixel"], f"{where} calibration.echelle_millimetres_par_pixel", 1e-6, 100)
+    outline = calibration["feuille"]
+    if (not isinstance(outline, list) or len(outline) != 4
+            or any(not isinstance(point, list) or len(point) != 2 or not all(isinstance(value, (int, float)) for value in point) for point in outline)):
+        raise ValueError(f"{where} calibration.feuille doit contenir les quatre coins de la feuille, en pixels de la source.")
+    calibration.setdefault("exposition", False)
+    if not isinstance(calibration["exposition"], bool):
+        raise ValueError(f"{where} calibration.exposition doit valoir true ou false.")
+    size = calibration.setdefault("taille_mesuree_cm", None)
+    if size is not None and (not isinstance(size, list) or len(size) != 2 or any(isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0 for value in size)):
+        raise ValueError(f"{where} calibration.taille_mesuree_cm doit contenir deux dimensions positives ou valoir null.")
+    return calibration
 
 
 def load_settings(path):
@@ -234,6 +276,9 @@ def load_settings(path):
         if gains is not None and (not isinstance(gains, list) or len(gains) != 3 or any(not isinstance(value, (int, float)) or not 0.5 <= value <= 2 for value in gains)):
             raise ValueError(f"{where} : white_reference.gains doit contenir trois gains de 0,5 à 2.")
     settings["white_reference"] = reference
+    calibration = settings.setdefault("calibration", None)
+    if calibration is not None:
+        settings["calibration"] = check_calibration(calibration, where, oil, mode)
     flat = settings.get("flat_field")
     if flat is not None:
         if not isinstance(flat, dict):
@@ -288,7 +333,27 @@ def scratch_path(settings_path, settings):
     return GENERATED / settings["series"] / f"{settings_path.stem}.jpg"
 
 
+def load_heif(path):
+    """Decode an HEIC or HEIF file and return it as a libvips image with its colour profile.
+
+    The libvips of the pyvips wheel has no HEVC decoder, and HEVC is the codec of the HEIC files
+    that an iPhone writes. pillow-heif brings its own decoder. The decoder applies the rotation
+    that the file stores. A file with more than 8 bits per channel is reduced to 8 bits. The ICC
+    profile of the file (an iPhone writes Display P3) stays attached, so that `to_srgb` converts it.
+    A file that only declares its primaries in a colour information box without an ICC profile
+    is read as sRGB.
+    """
+    picture = pillow_heif.open_heif(path, convert_hdr_to_8bit=True).to_pillow()
+    image = pyvips.Image.new_from_array(np.ascontiguousarray(np.asarray(picture.convert("RGB"))), interpretation="srgb")
+    profile = picture.info.get("icc_profile")
+    if profile:
+        image.set_type(pyvips.GValue.blob_type, "icc-profile-data", profile)
+    return image
+
+
 def load_source(path):
+    if path.suffix.lower() in HEIF_SUFFIXES:
+        return load_heif(path)
     image = pyvips.Image.new_from_file(path, access="random", fail_on="error")
     if is_large_tiff(path):
         image = load_contiguous_tiff(path, image)
@@ -320,6 +385,9 @@ def estimated_decoded_bytes(path):
     suffix = path.suffix.lower()
     if suffix in (".jpg", ".jpeg") or (suffix == ".png" and not is_interlaced_png(path)):
         return 0
+    if suffix in HEIF_SUFFIXES:
+        width, height = pillow_heif.open_heif(path).size
+        return width * height * 3 * 2
     header = pyvips.Image.new_from_file(path)
     sample = BYTES_PER_SAMPLE.get(header.format, 4)
     decoded = header.width * header.height * header.bands * sample
@@ -356,24 +424,29 @@ def load_contiguous_tiff(path, header):
     return image
 
 
-def to_srgb(image):
-    """Convert to sRGB.
+def to_srgb(image, depth=8):
+    """Convert to sRGB, with 8 or 16 bits per channel.
 
     An embedded profile is converted with the relative colorimetric intent and black
     point compensation. The profiles of cameras and scanners are matrix profiles, for
     which the perceptual intent has no gamut mapping to offer. The relative intent keeps
-    the white of the profile at the white of sRGB and the hues unchanged.
+    the white of the profile at the white of sRGB and the hues unchanged. The calibration
+    measures colours with 16 bits, so that a second rounding does not add to the first.
     """
     if image.get_typeof("icc-profile-data"):
-        image = image.icc_transform("srgb", embedded=True, intent="relative", black_point_compensation=True)
+        image = image.icc_transform("srgb", embedded=True, intent="relative", black_point_compensation=True, depth=depth)
     else:
         image = image.colourspace("srgb")
     if image.hasalpha():
         image = image.flatten(background=[255, 255, 255])
+    if depth == 16:
+        return (image.cast("ushort") * 257).cast("ushort") if image.format == "uchar" else image.cast("ushort")
     return image.cast("uchar")
 
 
 def thumbnail(path, limit):
+    if path.suffix.lower() in HEIF_SUFFIXES:
+        return to_srgb(load_heif(path).thumbnail_image(limit, size="down", no_rotate=True))
     if is_large_tiff(path):
         return to_srgb(load_source(path).thumbnail_image(limit, size="down", no_rotate=True))
     return to_srgb(pyvips.Image.thumbnail(path, limit, size="down", fail_on="error"))
