@@ -10,6 +10,17 @@ Correct the photograph, never the painting. A correction removes what the camera
 
 The original photographs and scans are in `/home/alix_anneraud/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it.
 
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `scripts/` | Commands to propose settings, generate JPEG images, build a review sheet and find duplicates. |
+| `catalogue/<series>/<slug>.yaml` | Source path, artwork details and correction settings for one work. |
+| `images/<series>/<slug>.jpg` | Reproducible web sources for the website. |
+| `.local/configuration.toml` | Ignored local setting for the source root. |
+| `pyproject.toml`, `uv.lock` | Python project and locked dependencies. |
+| `~/.cache/guenola-sahut-scratch/revue/` | Local review sheet and duplicates report. |
+
 ## Rules
 
 - Every correction is declarative (one settings file per work) and reproducible from the original. No manual retouching of exported files.

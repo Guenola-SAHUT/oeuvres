@@ -1,0 +1,21 @@
+source: Huile/Bateaux/Originaux/Huile - Bateau Orange.jpg
+title: Bateau orange
+technique: huile
+series: bateaux
+size_cm: null
+crop:
+- - 0
+  - 0
+- - 3455
+  - 0
+- - 3455
+  - 4607
+- - 0
+  - 4607
+white_reference: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Conserver le cadrage serré. La bande blanche est peinte et ne sert pas de référence.
+  Les noirs sont déjà profonds.

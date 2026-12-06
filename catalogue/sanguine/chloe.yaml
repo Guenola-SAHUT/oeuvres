@@ -1,0 +1,27 @@
+source: Sanguine/Sanguine - Chloé.jpg
+title: Chloé
+technique: sanguine
+series: sanguine
+size_cm: null
+crop:
+- - 0
+  - 0
+- - 2146
+  - 0
+- - 2146
+  - 2146
+- - 0
+  - 2146
+white_reference:
+  rectangle:
+  - 38
+  - 913
+  - 99
+  - 121
+  strength: 0.35
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Atténuer la dominante froide avec une référence de papier à gauche du visage. Conserver
+  les niveaux pour préserver les traits pâles.

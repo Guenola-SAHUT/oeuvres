@@ -1,0 +1,21 @@
+source: Huile/Campagne/Originaux/Huile - Potager breton.JPG
+title: Potager breton
+technique: huile
+series: campagne
+size_cm: null
+crop:
+- - 0
+  - 0
+- - 2325
+  - 0
+- - 2325
+  - 2353
+- - 0
+  - 2353
+white_reference: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Les couleurs du jardin paraissent chaudes. Sans repère neutre hors peinture, conserver
+  les couleurs et les niveaux de la source.
