@@ -1,0 +1,20 @@
+# AGENTS.md
+
+Catalogue of the artwork of Guénola SAHUT (guenola-sahut.fr), a French painter. Part of the [espace-de-travail](https://github.com/Guenola-SAHUT/espace-de-travail).
+
+## Principle
+
+Correct the photograph, never the painting. A correction removes what the camera added (colour cast, haze, perspective, background, paper or canvas margins). It does not make the painting "better": no added saturation, no stylistic grading. The artist validates every correction against the physical work.
+
+## Sources
+
+The original photographs and scans are in `/home/alix_anneraud/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it.
+
+## Rules
+
+- Every correction is declarative (one settings file per work) and reproducible from the original. No manual retouching of exported files.
+- Commit only the web sources (about 2500 px on the long side at most) and the settings, never the originals.
+- User-facing content is in French, with correct accents. Never use the em dash or the en dash (the long dashes).
+- Commit directly on `main`. Messages follow Conventional Commits, in English. Do not mention AI tools or assistants, and add no `Co-Authored-By` or "Generated with" lines.
+- Never commit the original photographs or scans (often 100 MB to 1 GB), and never commit anything from `Contacts/` or `Devis & Factures/` in the asset folder: they hold private client data.
+- Do not use `/tmp`. Put scratch files in `~/.cache/guenola-sahut-scratch/`.
