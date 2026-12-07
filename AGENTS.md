@@ -18,7 +18,7 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 | `calibration/` | Printable calibration sheets (SVG and PDF), their layout `disposition.yaml` (read by the generator and the detector) and the protocol of the painter `LIRE-AVANT-LA-PHOTO.md` with its PDF. |
 | `catalogue/catalogue.yaml` | Settings shared by every work: paper target colour, paper margin, black floor, highlight roll-off, variant strengths, AVIF quality, chroma and effort. |
 | `catalogue/<series>/<slug>.yaml` | Source path, source fingerprint, artwork details and correction settings for one work. |
-| `images/<series>/<slug>.avif` | Reproducible web sources for the website (AVIF, settings in `catalogue/catalogue.yaml`). Only works with `valide: true`. Readers also accept `.jpg` during the transition. |
+| `images/<series>/<slug>.avif` | Reproducible web sources for the website (AVIF, settings in `catalogue/catalogue.yaml`). Only works with `valide: true`. Readers also accept `.jpg` and `.jpeg` during the transition. |
 | `.local/configuration.toml` | Ignored local setting for the source root. |
 | `pyproject.toml`, `uv.lock` | Python project and locked dependencies. |
 | `~/.cache/guenola-sahut-scratch/revue/` | Local review sheet, duplicates report, proposal previews and all generated images (`images/`). |

@@ -36,7 +36,7 @@ DECODED_LIMIT = 1_500_000_000
 STREAMED_SUFFIXES = {".jpg", ".jpeg", ".png"}
 HEIF_SUFFIXES = {".heic", ".heif"}
 EXIF_IFD, FOCAL_35MM_TAG, FOCAL_FIELD = 0x8769, 0xA405, "focale-35mm"
-LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png", ".bmp", ".jp2"}
+LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png"}
 LARGE_SOURCE = 200_000_000
 DIGEST_EDGE = 8 * 1024 * 1024
 TECHNIQUES = ("huile", "aquarelle", "sanguine")
@@ -46,10 +46,11 @@ VARIANTS = ("aucune", "douce", "forte")
 # Format of the web images. The generator writes AVIF. A reader of `images/` also accepts JPEG
 # during the transition from the former format, and prefers AVIF when both files exist.
 WEB_SUFFIX = ".avif"
-WEB_SUFFIXES = (".avif", ".jpg")
+JPEG_SUFFIXES = (".jpg", ".jpeg")
+WEB_SUFFIXES = (WEB_SUFFIX, *JPEG_SUFFIXES)
 # Chroma sampling of the AVIF encoder, and the value of the `subsample_mode` option of libvips.
 AVIF_CHROMA = {"4:4:4": "off", "4:2:0": "on"}
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".gif", ".heic", ".jp2"}
+IMAGE_SUFFIXES = {*JPEG_SUFFIXES, *LOSSLESS_SUFFIXES, *HEIF_SUFFIXES}
 
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
@@ -374,16 +375,21 @@ def scratch_path(settings_path, settings):
     return GENERATED / settings["series"] / f"{settings_path.stem}{WEB_SUFFIX}"
 
 
-def find_web_image(path):
-    """Return the web image that exists for a path, whatever its suffix, or None.
+def find_web_image(path, *, suffixes=WEB_SUFFIXES):
+    """Return a matching web image, or None when no file exists.
 
-    The suffix of `path` is ignored. The function tries the suffixes of `WEB_SUFFIXES` in
-    order, so that an AVIF file wins over a JPEG file of the former format.
+    Use the stem of `path`. Try the accepted suffixes in order and ignore their case.
+    The default order gives AVIF priority over JPEG.
     """
-    path = path.with_suffix(path.suffix.lower())
-    accepted = {suffix.lower() for suffix in WEB_SUFFIXES}
-    return next((entry for entry in path.parent.iterdir()
-                 if entry.stem == path.stem and entry.suffix.lower() in accepted), None)
+    try:
+        entries = list(path.parent.iterdir())
+    except FileNotFoundError:
+        return None
+    for suffix in suffixes:
+        for entry in entries:
+            if entry.stem == path.stem and entry.suffix.lower() == suffix and entry.is_file():
+                return entry
+    return None
 
 
 def load_heif(path):

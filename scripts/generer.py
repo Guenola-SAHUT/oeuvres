@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, AVIF_CHROMA, catalogue_files, crop_corners, cv2, find_web_image, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, AVIF_CHROMA, JPEG_SUFFIXES, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
@@ -258,8 +258,7 @@ def generate(settings_path, root, catalogue):
     final = output_path(settings_path, settings)
     if settings["valide"]:
         destinations.append(final)
-        stale_jpeg = next((entry for entry in final.parent.iterdir()
-                           if entry.stem == final.stem and entry.suffix.lower() in {".jpg", ".jpeg"}), None)
+        stale_jpeg = find_web_image(final, suffixes=JPEG_SUFFIXES)
         if stale_jpeg is not None:
             report["warnings"].append(f"{stale_jpeg} est un ancien format JPEG. Supprimez-le avec git rm {stale_jpeg}.")
     elif existing := find_web_image(final):

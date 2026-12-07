@@ -211,7 +211,7 @@ Reasons for the format:
 
 The effort has little effect on the size and a large effect on the time. For `place-du-marche` at 2500 pixels on the long side, effort 3 takes about 2 seconds, effort 4 about 11 seconds, effort 6 about 27 seconds and effort 9 about 86 seconds. The files are within 1.2 % of the same size. Two runs write byte-identical files when `VIPS_CONCURRENCY` is 2.
 
-A reader of `images/` accepts both `.avif` and `.jpg` during the transition from the former JPEG web format, and prefers `.avif` when both exist (`find_web_image` in `scripts/commun.py`). The generator writes `.avif` only. After it writes a valid work, remove any old `.jpg` file with `git rm images/<series>/<slug>.jpg`. The review sheet and the duplicate sheets stay JPEG files, because they are for viewing only.
+A reader of `images/` accepts `.avif`, `.jpg` and `.jpeg`, regardless of the case of the suffix. It prefers AVIF to JPEG (`find_web_image` in `scripts/commun.py`). The generator writes `.avif` only. After it writes a validated work, remove any old JPEG file with `git rm`. The review sheet and the duplicate sheets stay JPEG files, because they are for viewing only.
 
 **Print.** A PDF file cannot embed an AVIF image. A script that builds a PDF file (for example the scripts of the identity repository) must first convert the AVIF file to JPEG or PNG. With pyvips: `pyvips.Image.new_from_file("image.avif").write_to_file("image.png")`. PNG keeps the decoded pixels without a second loss. JPEG adds a second lossy step.
 
