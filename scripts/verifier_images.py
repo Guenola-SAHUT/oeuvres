@@ -5,9 +5,8 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-import pyvips
 
-from commun import AVIF_CHROMA, load_catalogue
+from commun import load_catalogue, pyvips
 from generer import encode_avif
 
 
@@ -22,20 +21,20 @@ def require(label, condition, detail=""):
 
 def main():
     catalogue = load_catalogue()
-    pixels = np.zeros((32, 32, 3), dtype=np.uint8)
-    pixels[..., 0] = np.arange(32, dtype=np.uint8)
+    rng = np.random.default_rng(42)
+    pixels = rng.integers(0, 256, (1500, 2000, 3), dtype=np.uint8)
     first = encode_avif(pixels, catalogue)
     second = encode_avif(pixels, catalogue)
     require("byte identity", first == second)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_bytes(first)
     image = pyvips.Image.new_from_file(str(OUTPUT), access="sequential")
-    require("8-bit depth", image.format == "uchar", image.format)
-    require("4:4:4 chroma", catalogue["avif_chroma"] == "4:4:4")
-    require("ICC profile", "icc-profile-data" in image.get_fields())
-    metadata = subprocess.run(["exiftool", "-json", "-Artist", "-Copyright", "-Rights", str(OUTPUT)],
+    metadata = subprocess.run(["exiftool", "-json", "-ImagePixelDepth", "-ChromaFormat", "-ICC_Profile:ProfileDescription", "-Artist", "-Copyright", "-Rights", str(OUTPUT)],
                               check=True, capture_output=True, text=True)
     tags = json.loads(metadata.stdout)[0]
+    require("8-bit depth", tags.get("ImagePixelDepth") == "8 8 8", str(tags.get("ImagePixelDepth")))
+    require("4:4:4 chroma", tags.get("ChromaFormat") == "YUV 4:4:4", str(tags.get("ChromaFormat")))
+    require("ICC profile", tags.get("ProfileDescription") == "sRGB", str(tags.get("ProfileDescription")))
     require("EXIF Artist", tags.get("Artist") == "Guenola SAHUT", str(tags.get("Artist")))
     require("EXIF Copyright", tags.get("Copyright") == "Copyright Guenola SAHUT. All rights reserved.", str(tags.get("Copyright")))
     require("XMP rights", "Tous droits réservés" in tags.get("Rights", ""), str(tags.get("Rights")))

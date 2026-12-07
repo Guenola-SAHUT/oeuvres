@@ -10,7 +10,8 @@ import pyvips
 
 
 OWNER = "Guénola SAHUT"
-EXIF_TEXT = "Copyright Guenola SAHUT. All rights reserved." # EXIF ASCII fields cannot store the accented name.
+# Artist and Copyright use the ASCII field type.
+EXIF_TEXT = "Copyright Guenola SAHUT. All rights reserved."
 EXIF_ARTIST = "Guenola SAHUT"
 RIGHTS_TEXT = "Tous droits réservés"
 XMP = f"""<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>

@@ -195,7 +195,7 @@ def find_sheet(original, options):
     try:
         sheet = detect_sheet(original)
     except ValueError as error:
-        raise ValueError(f"Le fichier de disposition calibration/disposition.yaml est invalide : {error}") from error
+        raise ValueError(f"{error} Si la photographie n’a pas de feuille de calibration, ajoutez --sans-feuille.") from error
     if sheet is None and options.sheet == "required":
         raise ValueError("Aucun marqueur de la feuille de calibration dans la photographie.")
     return sheet
@@ -264,7 +264,6 @@ def propose(relative, technique, series, title, root, catalogue, options=None):
         if contaminated:
             warnings.append("La feuille de calibration est dans le cadrage : le papier n’est pas estimé. Réglez crop sur les quatre coins du papier, puis lancez --mettre-a-jour.")
         elif estimate is not None and not estimate["clipped"]:
-            target = np.array([linear_level(value) for value in catalogue["paper_target"]])
             warning = paper_card_warning(estimate["colour"], settings["calibration"]["couleur_carte"])
             if warning:
                 warnings.append(warning)
@@ -313,7 +312,6 @@ def refresh(settings_path, root, catalogue, options=None):
             if difference:
                 warnings.append(difference)
         if not oil and estimate is not None and not estimate["clipped"]:
-            target = np.array([linear_level(value) for value in catalogue["paper_target"]])
             warning = paper_card_warning(estimate["colour"], block["couleur_carte"])
             if warning:
                 warnings.append(warning)

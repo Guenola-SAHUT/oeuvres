@@ -381,7 +381,9 @@ def find_web_image(path):
     order, so that an AVIF file wins over a JPEG file of the former format.
     """
     path = path.with_suffix(path.suffix.lower())
-    return next((candidate for candidate in (path.with_suffix(suffix) for suffix in WEB_SUFFIXES) if candidate.is_file()), None)
+    accepted = {suffix.lower() for suffix in WEB_SUFFIXES}
+    return next((entry for entry in path.parent.iterdir()
+                 if entry.stem == path.stem and entry.suffix.lower() in accepted), None)
 
 
 def load_heif(path):
@@ -421,6 +423,8 @@ def focal_length_35mm(image):
 
 
 def load_source(path):
+    if path.suffix.lower() == ".avif":
+        raise ValueError(f"Le format AVIF n’est pas accepté comme source : {path}")
     if path.suffix.lower() in HEIF_SUFFIXES:
         return load_heif(path)
     image = pyvips.Image.new_from_file(path, access="random", fail_on="error")

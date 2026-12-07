@@ -73,12 +73,10 @@ CARD_RATIO_RANGE = (0.12, 0.35)
 PAPER_NEUTRAL_LIMIT = 0.06
 PAPER_BLUE_LIMIT = 0.10
 INK_NEUTRAL_LIMIT = 0.15
-# The warm paper target differs from neutral by about 4 %. Allow 4 % more.
-# This flags ivory paper (250, 246, 232) and accepts slightly blue paper (242, 244, 247).
-# Neutral chroma limits accept the catalogue target (-3.9 % blue) and blue paper (+11.4 %).
-# They flag ivory (-12.5 %) and cream (-26 %), while allowing optical brighteners.
+# Neutral chroma limits accept the target (-3.8 % blue) and blue paper (+3.0 %).
+# They flag ivory (-12.4 %) and cream (-26.3 %). The cool limit matches PAPER_BLUE_LIMIT.
 PAPER_WARM_LIMIT = 0.08
-PAPER_COOL_LIMIT = 0.15
+PAPER_COOL_LIMIT = PAPER_BLUE_LIMIT
 PAPER_CHANNEL_LIMIT = 0.06
 
 
@@ -510,13 +508,10 @@ def measure_grey_card(original, sheet, layout, reference, forced=None):
     if name is None:
         if forced is None:
             raise ValueError(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm : aucune carte connue. Indiquez la carte avec --carte.")
-        warnings.append(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm : aucune carte connue. La carte indiquée avec --carte est utilisée.")
-        name = forced
-    else:
-        nominal = layout["cards"][name]["size_mm"]
-        if error is None or area < COVERAGE_WARNING * nominal[0] * nominal[1]:
-            warnings.append(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm, "
-                            f"la carte « {name} » mesure {nominal[0]:.0f} × {nominal[1]:.0f} mm : la carte est en partie cachée ou mal posée.")
+    nominal = layout["cards"][name]["size_mm"]
+    if error is None or area < COVERAGE_WARNING * nominal[0] * nominal[1]:
+        warnings.append(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm, "
+                        f"la carte « {name} » mesure {nominal[0]:.0f} × {nominal[1]:.0f} mm : la carte est en partie cachée ou mal posée.")
     radius = max(1, round(CARD_ERODE_MM * scale))
     core = cv2.erode(region, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1,) * 2)).astype(bool)
     if core.sum() < 200:
@@ -749,7 +744,15 @@ def paper_card_warning(paper, card):
     tinted = (blue < -PAPER_WARM_LIMIT or blue > PAPER_COOL_LIMIT
               or max(abs(red), abs(green)) > PAPER_CHANNEL_LIMIT)
     if tinted:
-        return (f"Le papier, corrigé avec la carte grise, présente un écart bleu de {blue:+.0%} par rapport au gris neutre : "
+        exceeded = []
+        if blue < -PAPER_WARM_LIMIT or blue > PAPER_COOL_LIMIT:
+            exceeded.append(f"bleu {blue:+.0%}")
+        if abs(red) > PAPER_CHANNEL_LIMIT:
+            exceeded.append(f"rouge {red:+.0%}")
+        if abs(green) > PAPER_CHANNEL_LIMIT:
+            exceeded.append(f"vert {green:+.0%}")
+        channels = ", ".join(exceeded)
+        return (f"Le papier, corrigé avec la carte grise, présente un écart par rapport au gris neutre ({channels}) : "
                 "le papier est teinté, ou la lumière n’est pas la même sur la carte et sur l’œuvre. La couleur suit la cible du papier du catalogue ; la carte sert de contrôle.")
     return None
 
