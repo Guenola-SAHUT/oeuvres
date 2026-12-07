@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 # Local settings (path to the original photographs)
 .local/
+# Working versions belong to the separate publication branch.
+/apercus/

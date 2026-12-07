@@ -1,0 +1,29 @@
+source: Aquarelle/Portraits De Vie/Aquarelle - Chez Valérie.jpg
+source_sha256: 80565b0c3ddbfdb9c2a94f0fec7ff7a8f6f47560aa69f86875ea8d4079ce66c9
+title: Chez Valérie
+technique: aquarelle
+series: portraits-de-vie
+size_cm: null
+order: 6
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2138
+  - 0
+- - 2138
+  - 2952
+- - 0
+  - 2952
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les bords ne donnent pas assez de papier. Aucune correction du papier.

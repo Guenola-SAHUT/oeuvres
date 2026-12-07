@@ -1,0 +1,30 @@
+source: Huile/Campagne/20210706_174559.jpg
+source_sha256: 75d908ddb3decd43850899175051f88cf65de98fc549ae91fe48a972dfbe2a33
+title: Voiture traversant la forêt
+technique: huile
+series: campagne
+size_cm: null
+order: 30
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2857
+  - 0
+- - 2857
+  - 3599
+- - 0
+  - 3599
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

@@ -1,0 +1,30 @@
+source: Huile/Bistrots Parisiens/Ete/Originaux/20220411_084535.jpg
+source_sha256: 1ec01b4df3b44f124bd6bac92aed4fe9025d73117f6e6e2a7a5fb676ad285270
+title: L’attente
+technique: huile
+series: paris
+size_cm: null
+order: 19
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2488
+  - 0
+- - 2488
+  - 3792
+- - 0
+  - 3792
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

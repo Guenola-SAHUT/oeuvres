@@ -1,0 +1,29 @@
+source: Archives Odoo/le-bureau-des-annees-40.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1168-d15d817d/Huile-Le-bureau-annees-40.jpg
+source_sha256: 476dfa8a16a9aa75f313e67de9727e3581302c42356f5c58fc8a7197b9b1426f
+title: Le bureau des années 40
+technique: huile
+series: interieurs
+size_cm: null
+order: 4
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 993
+  - 0
+- - 993
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

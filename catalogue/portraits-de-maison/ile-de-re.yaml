@@ -1,0 +1,29 @@
+source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Île de Ré.jpg
+source_sha256: 10249a78942ff0d13464a20ce9e85ab20bf8d49d8be194022dc3410f8eb57476
+title: Île de Ré
+technique: aquarelle
+series: portraits-de-maison
+size_cm: null
+order: 1
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 3590
+  - 0
+- - 3590
+  - 1876
+- - 0
+  - 1876
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les bords ne donnent pas assez de papier. Aucune correction du papier.

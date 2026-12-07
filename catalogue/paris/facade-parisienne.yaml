@@ -1,0 +1,30 @@
+source: Archives Odoo/facade-parisienne.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1456-a9c12c84/IMG_7475.jpg
+source_sha256: 1349d74543862756d29909e006e11a8e6b4bdc1fe162d45537fc2c9563139153
+title: Façade parisienne
+technique: huile
+series: paris
+size_cm: null
+order: 18
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 627
+  - 0
+- - 627
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.
+- Titre descriptif provisoire à confirmer.

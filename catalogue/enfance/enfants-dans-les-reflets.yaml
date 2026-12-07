@@ -1,0 +1,32 @@
+source: Mail du 11-11/20231020_112211.jpg
+source_scope: documents
+source_sha256: b7e282ef776bff201bc9bec87a54e1e1c5efdce00dce3695a6cea20eddbb0d17
+title: Enfants dans les reflets
+technique: huile
+series: enfance
+size_cm: null
+order: 16
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2765
+  - 0
+- - 2765
+  - 3924
+- - 0
+  - 3924
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
+- Titre descriptif provisoire à confirmer.

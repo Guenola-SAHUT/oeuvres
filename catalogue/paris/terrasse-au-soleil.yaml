@@ -1,0 +1,30 @@
+source: Huile/Paris Automne/Originaux/Huile - Terrasse Au Soleil.jpg
+source_sha256: b58bd01046534e5c00cae9a34a41cd70361c225bfb970525abd14e4a6d1ac599
+title: Terrasse au soleil
+technique: huile
+series: paris
+size_cm: null
+order: 24
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2499
+  - 0
+- - 2499
+  - 3760
+- - 0
+  - 3760
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

@@ -1,0 +1,30 @@
+source: Huile/Asie orientale/20210420_140237.jpg
+source_sha256: 5e7ddf73b9436e1b0798946c29c710d3385e175e0e97cc3a77729db686a8a1a7
+title: Maison vietnamienne sur pilotis
+technique: huile
+series: orientalisme
+size_cm: null
+order: 57
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1379
+  - 0
+- - 1379
+  - 1361
+- - 0
+  - 1361
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

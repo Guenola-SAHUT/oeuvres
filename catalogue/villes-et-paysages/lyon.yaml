@@ -1,0 +1,34 @@
+source: Aquarelle/Villes & Paysages/Originaux/Aquarelle - Lyon.jpg
+source_sha256: d1a64aba93f937640d99379ec1c20e33599a5fa47315a73ec9e6b93d4a207f6e
+title: Lyon
+technique: aquarelle
+series: villes-et-paysages
+size_cm: null
+order: 2
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2385
+  - 0
+- - 2385
+  - 2384
+- - 0
+  - 2384
+painted_zone:
+- 0.02
+- 0.02
+- 0.98
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

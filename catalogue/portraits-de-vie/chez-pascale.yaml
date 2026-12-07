@@ -1,0 +1,35 @@
+source: Non Trié/aquarelle/20211125_095419.jpg
+source_scope: documents
+source_sha256: c7639f6441d328cc52b35f398ea59a7168646cd050bd4cf664caf37da4fef3a0
+title: Chez Pascale
+technique: aquarelle
+series: portraits-de-vie
+size_cm: null
+order: 1
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 3877
+  - 0
+- - 3877
+  - 2850
+- - 0
+  - 2850
+painted_zone:
+- 0.02
+- 0.0182
+- 0.98
+- 0.9818
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

@@ -1,0 +1,29 @@
+source: Archives Odoo/le-fauteuil-rouge-de-la-bibliotheque.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1442-5cca5ec0/Huile-Le-fauteuil-rouge-de-la-bibliotheque.jpg
+source_sha256: ca5ffb483dc8dec0a4cb8c0c5d945a43923f22616f91057818b3499aa30e7f65
+title: Le fauteuil rouge de la bibliothèque
+technique: huile
+series: interieurs
+size_cm: null
+order: 7
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1011
+  - 0
+- - 1011
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

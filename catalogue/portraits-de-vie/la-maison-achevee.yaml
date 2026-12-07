@@ -1,0 +1,34 @@
+source: Aquarelle/Portraits De Vie/Aquarelle - La Maison Achevée.jpg
+source_sha256: b057956711c34c9557f37448ecb1c3c6a3a309bfcd63fe5c48c190af0ed5d17d
+title: La maison achevée
+technique: aquarelle
+series: portraits-de-vie
+size_cm: null
+order: 3
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2281
+  - 0
+- - 2281
+  - 1643
+- - 0
+  - 1643
+painted_zone:
+- 0.02
+- 0.0185
+- 0.98
+- 0.9815
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

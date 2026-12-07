@@ -1,0 +1,30 @@
+source: Archives Odoo/terrasse-aux-stores-rouges.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1458-b3aa8dfb/IMG_E7650.jpg
+source_sha256: fa10b22280ddd6c89a70ba0899492fe9c05a74ee0bfe67c2c30dc11760b560ab
+title: Terrasse aux stores rouges
+technique: huile
+series: paris
+size_cm: null
+order: 20
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 693
+  - 0
+- - 693
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.
+- Titre descriptif provisoire à confirmer.

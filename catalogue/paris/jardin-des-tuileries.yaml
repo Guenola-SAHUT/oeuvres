@@ -1,0 +1,29 @@
+source: Archives Odoo/jardin-des-tuileries.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1463-65ff1791/Huile-Jardin-des-Tuileries.jpg
+source_sha256: d365543c10ec41fe22d493e6306f0f6e4dbb191951ffe65782c00048da42c97a
+title: Jardin des Tuileries
+technique: huile
+series: paris
+size_cm: null
+order: 25
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1083
+  - 0
+- - 1083
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

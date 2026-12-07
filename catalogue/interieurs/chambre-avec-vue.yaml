@@ -1,0 +1,29 @@
+source: Archives Odoo/chambre-avec-vue.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1441-0b5833ab/Huile-Chambre-avec-vue.jpg
+source_sha256: a12f79b856674c9cd11b816330e93b484e02e26f72d22ebefd82195c93783487
+title: Chambre avec vue
+technique: huile
+series: interieurs
+size_cm: null
+order: 1
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 988
+  - 0
+- - 988
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

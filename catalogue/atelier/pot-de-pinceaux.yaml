@@ -1,0 +1,30 @@
+source: Huile/Atelier/20210204_114016.jpg
+source_sha256: 90be7becef4628ee5664efbaa9edbe76ad5ebeed61dd39d9b13901568c667283
+title: Pot de pinceaux
+technique: huile
+series: atelier
+size_cm: null
+order: 60
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1221
+  - 0
+- - 1221
+  - 1933
+- - 0
+  - 1933
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

@@ -1,0 +1,29 @@
+source: Archives Odoo/fontaine-de-provence.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1540-915a1f49/Huile-Fontaine-de-Provence.jpg
+source_sha256: 7e50393417c8ce84b91e975980f41bd45220ee81d5ba5679caddfaea17950a94
+title: Fontaine de Provence
+technique: huile
+series: sud
+size_cm: null
+order: 47
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 933
+  - 0
+- - 933
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

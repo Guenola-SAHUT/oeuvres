@@ -1,0 +1,29 @@
+source: Archives Odoo/petit-dejeuner.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1525-0b157fcd/Huile-Petit-dejeuner.jpg
+source_sha256: 0abbe74524126b7e65680c57e56f78e31894ec7bfeaf6587784b17ec9c286f85
+title: Petit déjeuner
+technique: huile
+series: atelier
+size_cm: null
+order: 64
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1257
+  - 0
+- - 1257
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

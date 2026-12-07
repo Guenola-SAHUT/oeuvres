@@ -1,0 +1,29 @@
+source: Archives Odoo/fin-du-marche.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1535-d73050e2/Huile-Fin-du-marche.jpg
+source_sha256: fd642962077c507fda435c4ccb2dd7a10734b777a6eab54ab45644f7fbe7fd55
+title: Fin du marché
+technique: huile
+series: sud
+size_cm: null
+order: 48
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 836
+- - 0
+  - 836
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

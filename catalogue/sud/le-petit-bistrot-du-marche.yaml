@@ -1,0 +1,29 @@
+source: Archives Odoo/le-petit-bistrot-du-marche.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1537-88cdd93c/Huile-Le-petit-bistrot-du-marche.jpg
+source_sha256: 175ebe6e92efb0128e8b9cbd0695a31ad83b6b173900bcad6ffdf38e17c53a0b
+title: Le petit bistrot du marché
+technique: huile
+series: sud
+size_cm: null
+order: 51
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 906
+  - 0
+- - 906
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

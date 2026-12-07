@@ -1,0 +1,29 @@
+source: Archives Odoo/le-salon-dhiver.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1440-d9861207/Huile-Le-salon-dhivers.jpg
+source_sha256: 5648baecd2febaf0f133cc174ee693e4c98e749fbd3dfd7a41bf714dd74fe9e8
+title: Le salon d’hiver
+technique: huile
+series: interieurs
+size_cm: null
+order: 3
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 916
+  - 0
+- - 916
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

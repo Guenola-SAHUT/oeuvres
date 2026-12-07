@@ -1,0 +1,29 @@
+source: Archives Odoo/terrasse-en-provence.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1536-51565a19/Huile-Terrasse-en-Provence.jpg
+source_sha256: 2781db3480f882defe0f81888cdb84350ccb6352d78ce1149b5b03264e9e683a
+title: Terrasse en Provence
+technique: huile
+series: sud
+size_cm: null
+order: 49
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 705
+  - 0
+- - 705
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

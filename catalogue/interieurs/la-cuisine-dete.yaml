@@ -1,0 +1,29 @@
+source: Archives Odoo/la-cuisine-dete.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1439-ce729280/Huile-La-cuisine-dete.jpg
+source_sha256: 3f565dea47c231ea024afa35e8e99aa51558f6557fe732d3a80fb11ec79367df
+title: La cuisine d’été
+technique: huile
+series: interieurs
+size_cm: null
+order: 2
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 842
+  - 0
+- - 842
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

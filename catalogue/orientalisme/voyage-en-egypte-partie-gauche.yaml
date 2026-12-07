@@ -1,0 +1,31 @@
+source: Huile/Voyage En Egypte/Huile - Voyage En Egypte - Partie Gauche.png
+source_sha256: cece19f0a9249a0b1073f32fc01ef264490fbc99f552ed2a144bb4f6cd7cce8a
+title: Voyage en Égypte, partie gauche
+technique: huile
+series: orientalisme
+size_cm: null
+order: 53
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1684
+  - 0
+- - 1684
+  - 650
+- - 0
+  - 650
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
+- Montage de plusieurs tableaux déjà présenté sur le site Odoo.

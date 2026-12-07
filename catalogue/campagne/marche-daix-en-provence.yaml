@@ -1,0 +1,30 @@
+source: Huile/Campagne/20210603_180310.jpg
+source_sha256: 7b76b4cbedfb8666dcaa7ea3b9825ab4f976fb170b2c57ba4d938349474f3a81
+title: Marché d’Aix-en-Provence
+technique: huile
+series: campagne
+size_cm: null
+order: 27
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2585
+  - 0
+- - 2585
+  - 3928
+- - 0
+  - 3928
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

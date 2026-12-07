@@ -1,0 +1,34 @@
+source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Provence.jpg
+source_sha256: e5ec3ed498ab9f2d9d3caa861f9034dc210fec24394412b20dab5733def83557
+title: Provence
+technique: aquarelle
+series: portraits-de-maison
+size_cm: null
+order: 2
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 4982
+  - 0
+- - 4982
+  - 2946
+- - 0
+  - 2946
+painted_zone:
+- 0.02
+- 0.0226
+- 0.98
+- 0.9774
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

@@ -1,0 +1,30 @@
+source: Huile/Asie orientale/20210112_164716.jpg
+source_sha256: 082bb78cb48b41989c8d256829d1bd011e24c45f978ec32d84ded35936fb5133
+title: Retour des champs
+technique: huile
+series: orientalisme
+size_cm: null
+order: 56
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1356
+  - 0
+- - 1356
+  - 1380
+- - 0
+  - 1380
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

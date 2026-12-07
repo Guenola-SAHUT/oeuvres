@@ -1,0 +1,30 @@
+source: Archives Odoo/terrasse-fleurie.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1460-25ca9fea/IMG_E7828.jpg
+source_sha256: f9d2f6c60d149a22243c7015eaac16e6d069c49c419a8ce9a4046efe189e8aa4
+title: Terrasse fleurie
+technique: huile
+series: paris
+size_cm: null
+order: 22
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 697
+  - 0
+- - 697
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.
+- Titre descriptif provisoire à confirmer.

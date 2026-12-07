@@ -1,0 +1,29 @@
+source: Archives Odoo/belle-de-mai.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1489-ae515552/Huile-Belle-de-Mai-scaled.jpg
+source_sha256: 0247b2d6ea3314ea1c0007ef5a917171341a5694fce1840005a6108502576c5d
+title: Belle de Mai
+technique: huile
+series: campagne
+size_cm: null
+order: 26
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 911
+  - 0
+- - 911
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

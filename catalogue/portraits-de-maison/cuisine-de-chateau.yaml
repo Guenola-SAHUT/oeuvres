@@ -4,6 +4,7 @@ title: Cuisine de château
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null
+order: 5
 valide: false
 presentation: papier
 crop:
@@ -19,6 +20,7 @@ painted_zone: null
 white_reference:
   mode: aucune
   strength: 1
+calibration: null
 flat_field: null
 black_point: 0
 white_point: 255

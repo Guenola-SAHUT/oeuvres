@@ -1,0 +1,30 @@
+source: Archives Odoo/cafe-au-store-rouge.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1461-9849426a/IMG_3613.jpg
+source_sha256: 6e695fa408b93ded94e6465aa327a98b2bb45ed9e8f0b3776f2e30092c22cedb
+title: Café au store rouge
+technique: huile
+series: paris
+size_cm: null
+order: 23
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 756
+  - 0
+- - 756
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.
+- Titre descriptif provisoire à confirmer.

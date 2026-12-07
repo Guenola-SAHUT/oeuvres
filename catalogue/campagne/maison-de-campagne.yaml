@@ -1,0 +1,31 @@
+source: A ajouter/20230429_081819.jpg
+source_scope: documents
+source_sha256: 9c89819b015e4445eb63e0cd8338728f95701cb5841118bd3bc62a87edfb1571
+title: Maison de campagne
+technique: huile
+series: campagne
+size_cm: null
+order: 32
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2999
+  - 0
+- - 2999
+  - 3999
+- - 0
+  - 3999
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 25
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

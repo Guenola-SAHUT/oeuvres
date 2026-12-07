@@ -9,14 +9,18 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, AVIF_CHROMA, JPEG_SUFFIXES, REPOSITORY, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, AVIF_CHROMA, JPEG_SUFFIXES, REPOSITORY, artwork_source, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
-    source_path, source_root, thumbnail, to_srgb,
+    source_root, thumbnail, to_srgb,
 )
 from calibration import OVERLAP_LIMIT, compare_sizes, load_layout, measure_work, overlap_share, paper_card_warning, white_balance_gains
 from correction import LUMINANCE, decode, encode, levels, linear_level, paper_gain, roll_off, variant_gain
 from geometrie import FULL_WINDOW, rectify, sheet_size
 from metadonnees import with_metadata
+
+
+PREVIEW_DIRECTORY = REPOSITORY / "apercus"
+PREVIEW_SIZE_LIMIT = 2560
 
 
 @dataclass
@@ -110,11 +114,13 @@ def is_identity(settings, window):
 
 def prepare(settings_path, root, catalogue):
     settings = load_settings(settings_path)
-    source = source_path(root, settings["source"])
+    source = artwork_source(root, settings)
     if source_digest(source) != settings["source_sha256"]:
         raise ValueError(f"{settings_path} : la source a changé depuis l’ancrage (source_sha256). "
                          "Vérifiez le fichier, puis lancez python scripts/proposer.py --mettre-a-jour.")
     limit = catalogue["size_limit"]
+    if not settings["valide"]:
+        limit = min(limit, PREVIEW_SIZE_LIMIT)
     original = load_source(source)
     corners = crop_corners(settings["crop"], original.width, original.height)
     window, margin, warnings = painted_window(settings, corners, catalogue)
@@ -249,14 +255,14 @@ def write_file(destination, data):
         staged.unlink(missing_ok=True)
 
 
-def generate(settings_path, root, catalogue, *, publish_preview=False):
+def generate(settings_path, root, catalogue, *, publish_preview=False, preview_directory=PREVIEW_DIRECTORY):
     prepared = prepare(settings_path, root, catalogue)
     settings = prepared.settings
     pixels, report = correct(prepared, catalogue)
     data = encode_avif(pixels, catalogue)
     destinations = [scratch_path(settings_path, settings)]
     final = output_path(settings_path, settings)
-    preview = REPOSITORY / "apercus" / final.parent.name / final.name
+    preview = preview_directory / final.parent.name / final.name
     if settings["valide"]:
         destinations.append(final)
         stale_jpeg = find_web_image(final, suffixes=JPEG_SUFFIXES)
@@ -277,6 +283,8 @@ def generate(settings_path, root, catalogue, *, publish_preview=False):
 def main():
     parser = selection_parser("Génère les images web à partir des sources et du catalogue.")
     parser.add_argument("--apercu", action="store_true", help="Écrit les versions de travail dans apercus/ pour le site de test.")
+    parser.add_argument("--dossier-apercus", type=Path, default=PREVIEW_DIRECTORY,
+                        help="Choisit le dossier des versions de travail.")
     parser.add_argument("--debug", action="store_true", help="Affiche la trace complète en cas d’erreur.")
     arguments = parser.parse_args()
     try:
@@ -286,7 +294,9 @@ def main():
         if not paths:
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
-            destinations, report = generate(path, root, catalogue, publish_preview=arguments.apercu)
+            destinations, report = generate(
+                path, root, catalogue, publish_preview=arguments.apercu, preview_directory=arguments.dossier_apercus
+            )
             print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:
                 print(f"  attention : {warning}")

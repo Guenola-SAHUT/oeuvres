@@ -1,0 +1,30 @@
+source: Huile/yeu/20200509_190326[93655].jpg
+source_sha256: 22291fb647ab4e02bfe4f0f7e11d664a6c1de906e6a6626b2b09717e200ba401
+title: Reflet de chalutier
+technique: huile
+series: bateaux
+size_cm: null
+order: 44
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2226
+  - 0
+- - 2226
+  - 3957
+- - 0
+  - 3957
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

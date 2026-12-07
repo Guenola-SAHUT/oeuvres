@@ -1,0 +1,34 @@
+source: Ancien Site/Aquarelle - Chez Aurélie.jpg
+source_sha256: 07bf572ece779f559dfef964094222d5ca22c960ebef08115935769ff90913b5
+title: Chez Aurélie
+technique: aquarelle
+series: portraits-de-vie
+size_cm: null
+order: 4
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 1786
+  - 0
+- - 1786
+  - 1793
+- - 0
+  - 1793
+painted_zone:
+- 0.0201
+- 0.02
+- 0.9799
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

@@ -1,0 +1,29 @@
+source: Aquarelle/Villes & Paysages/Originaux/Aquarelle - Paris.jpg
+source_sha256: 0ce26690ae2c47fbe15ffa6e946539aa385288947273bcf62416411cd89bf853
+title: Paris
+technique: aquarelle
+series: villes-et-paysages
+size_cm: null
+order: 3
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2396
+  - 0
+- - 2396
+  - 2440
+- - 0
+  - 2440
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les bords ne donnent pas assez de papier. Aucune correction du papier.

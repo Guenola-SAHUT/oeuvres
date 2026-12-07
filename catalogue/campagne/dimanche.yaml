@@ -1,0 +1,29 @@
+source: Archives Odoo/dimanche.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1500-32f7d8fd/Huile-Dimanche.jpg
+source_sha256: 325999ec8280d2bbce258b92e3c02739a1732f0fbe3a51b8a24870613bc04eed
+title: Dimanche
+technique: huile
+series: campagne
+size_cm: null
+order: 36
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 903
+  - 0
+- - 903
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

@@ -1,0 +1,29 @@
+source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Villeblain.JPG
+source_sha256: cbbff6bd4f1722686fd7069bf69c74b83bf6fa500d98aac42f26015d5da40d26
+title: Villeblain
+technique: aquarelle
+series: portraits-de-maison
+size_cm: null
+order: 3
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2732
+  - 0
+- - 2732
+  - 1872
+- - 0
+  - 1872
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les bords ne donnent pas assez de papier. Aucune correction du papier.

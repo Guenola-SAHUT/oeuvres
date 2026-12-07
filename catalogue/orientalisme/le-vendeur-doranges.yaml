@@ -1,0 +1,31 @@
+source: Ancien Site/Acrylique - Vendeur Du Caire-w1280.jpg
+source_sha256: 1c5bdc31d28cec78195321102095e7b027c99779d08a084f4b0e96ff4f563549
+title: Le vendeur d’oranges
+technique: huile
+series: orientalisme
+size_cm: null
+order: 58
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1023
+  - 0
+- - 1023
+  - 767
+- - 0
+  - 767
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
+- Le nom du fichier source indique une acrylique.

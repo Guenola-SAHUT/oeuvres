@@ -1,0 +1,29 @@
+source: Archives Odoo/plein-soleil.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1539-22dc2645/Huile-Plein-soleil.jpg
+source_sha256: f8be81b37b0df03372ef8cdfd4490811859cc078b1ac7ecd599b22ad838df8eb
+title: Plein soleil
+technique: huile
+series: sud
+size_cm: null
+order: 50
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 978
+- - 0
+  - 978
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

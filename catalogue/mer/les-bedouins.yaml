@@ -1,0 +1,30 @@
+source: Huile/Bazar/20200604_200303[94992].jpg
+source_sha256: dc0c2e9df69c02575202887bbcf205d55a86fee97cf22e2660c4de8da93d6c05
+title: Les Bédouins
+technique: huile
+series: mer
+size_cm: null
+order: 41
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 3965
+  - 0
+- - 3965
+  - 2078
+- - 0
+  - 2078
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

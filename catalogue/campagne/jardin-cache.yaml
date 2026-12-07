@@ -1,0 +1,31 @@
+source: Mail du 11-11/20230804_115905.jpg
+source_scope: documents
+source_sha256: 8558ba047badbc5b512ea0574dc34f04550342dcc91c7cc2bec5c239f88450d5
+title: Jardin caché
+technique: huile
+series: campagne
+size_cm: null
+order: 34
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 3999
+  - 0
+- - 3999
+  - 2770
+- - 0
+  - 2770
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

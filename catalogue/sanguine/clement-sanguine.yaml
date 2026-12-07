@@ -1,0 +1,34 @@
+source: Sanguine/Sanguine - Clément.jpg
+source_sha256: d2d8406cd6d2c3fb72cf8f54cdc8a59b151e8a2db1841d3b1d35c43902a3d13d
+title: Clément
+technique: sanguine
+series: sanguine
+size_cm: null
+order: 3
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 3240
+  - 0
+- - 3240
+  - 3241
+- - 0
+  - 3241
+painted_zone:
+- 0.02
+- 0.02
+- 0.8933
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

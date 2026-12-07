@@ -1,0 +1,29 @@
+source: Archives Odoo/roses-sur-turquoise.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1451-a46234a7/25%20roses%20sur%20turquoise.jpg
+source_sha256: b526db0efaf7a272f9d3697d18cffb72e8299d04d49f0d7098f0ab2d6fbddb7e
+title: Roses sur turquoise
+technique: huile
+series: interieurs
+size_cm: null
+order: 5
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1220
+  - 0
+- - 1220
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

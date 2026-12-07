@@ -1,0 +1,29 @@
+source: Archives Odoo/atelier-a-florence.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1452-fb5ed3ad/24%20atelier%20%C3%A0%20Florence.jpg
+source_sha256: afed831f35c1e105ef0dd09285092bfe4b0058477166b1568a63b29a71c32b8a
+title: Atelier à Florence
+technique: huile
+series: interieurs
+size_cm: null
+order: 6
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1439
+  - 0
+- - 1439
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

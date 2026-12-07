@@ -1,0 +1,29 @@
+source: Archives Odoo/sous-le-platane.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1501-0acfb851/Huile-Sous-le-platane.jpg
+source_sha256: a3663b046c1a2bffffad736f15c5ff801e4dfc5ffa8a3c43e9d0539c974ba691
+title: Sous le platane
+technique: huile
+series: campagne
+size_cm: null
+order: 37
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1234
+  - 0
+- - 1234
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

@@ -1,0 +1,29 @@
+source: Archives Odoo/sur-la-table-du-jardin.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1524-a1c24a15/Huile-Sur-la-table-du-jardin.jpg
+source_sha256: bd6e70d8b91d29824a35dd9264e9f982c08fd788328dc71275942eb9307e9477
+title: Sur la table du jardin
+technique: huile
+series: atelier
+size_cm: null
+order: 63
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 870
+  - 0
+- - 870
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

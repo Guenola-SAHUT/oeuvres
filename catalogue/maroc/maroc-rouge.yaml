@@ -1,0 +1,33 @@
+source: Ancien Site/Acrylique - Maroc Rouge.jpg
+source_sha256: d5035b520edfdef2c7cc73a957a086b8d83b2b91d2baa49a93364bff7a3e8c52
+title: Maroc rouge
+technique: huile
+series: maroc
+size_cm:
+- 150.0
+- 80.0
+order: 59
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 3714
+  - 0
+- - 3714
+  - 2289
+- - 0
+  - 2289
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
+- Le nom du fichier source indique une acrylique.

@@ -1,0 +1,30 @@
+source: Huile/Bistrots Parisiens/Hivers/Originaux/20200409_183744.jpg
+source_sha256: 6429219e4ddedf613372d1725a0a0f8ed9574cac6154c4869ecef33a8726eab2
+title: Pause de 15 heures
+technique: huile
+series: paris
+size_cm: null
+order: 21
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2827
+  - 0
+- - 2827
+  - 3505
+- - 0
+  - 3505
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 15
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

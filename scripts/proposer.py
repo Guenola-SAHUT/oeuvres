@@ -6,8 +6,8 @@ from pathlib import Path
 
 from calibration import OVERLAP_LIMIT, calibrate, compare_sizes, detect_sheet, load_layout, mask_sheet, overlap_share, paper_card_warning
 from commun import (
-    ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
-    pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
+    ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, artwork_source, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
+    pyvips, rectangle, save_settings, slug, source_digest, source_root, thumbnail,
 )
 from correction import black_point_proposal, decode, paper_surface, painted_zone, reliable_sides
 from geometrie import FULL_WINDOW, rectify, sheet_size
@@ -209,9 +209,14 @@ def to_analysis(points, original, pixels):
     return np.asarray(points, dtype=np.float64) / scale
 
 
-def propose(relative, technique, series, title, root, catalogue, options=None):
+def propose(relative, technique, series, title, root, catalogue, options=None, *, source_scope=None, source_url=None):
     options = options or Options()
-    path = source_path(root, relative)
+    location = {"source": relative}
+    if source_scope:
+        location["source_scope"] = source_scope
+    if source_url:
+        location["source_url"] = source_url
+    path = artwork_source(root, location)
     original = load_source(path)
     pixels = thumbnail(path, ANALYSIS_SIZE, original).numpy()
     height, width = pixels.shape[:2]
@@ -227,10 +232,10 @@ def propose(relative, technique, series, title, root, catalogue, options=None):
               if marked else "Aucun contour net avec un fond uni. Le cadrage conserve toute la source.")]
     scale = np.array([original.width - 1, original.height - 1]) / [max(1, width - 1), max(1, height - 1)]
     crop = np.rint(corners * scale).astype(int).tolist()
-    match = SIZE_PATTERN.search(path.stem)
+    match = SIZE_PATTERN.search(Path(relative).stem)
     size = [float(value.replace(",", ".")) for value in match.groups()] if match else None
     settings = {
-        "source": relative, "source_sha256": source_digest(path), "title": title, "technique": technique,
+        **location, "source_sha256": source_digest(path), "title": title, "technique": technique,
         "series": series, "size_cm": size, "valide": False, "presentation": "image" if oil else "papier",
         "crop": crop, "painted_zone": None,
         "white_reference": {"mode": "variante", "strength": 1, "variante": "aucune"} if oil
@@ -285,7 +290,7 @@ def refresh(settings_path, root, catalogue, options=None):
     """
     options = options or Options()
     settings = load_settings(settings_path)
-    path = source_path(root, settings["source"])
+    path = artwork_source(root, settings)
     settings["source_sha256"] = source_digest(path)
     original = load_source(path)
     calibration = settings["calibration"]

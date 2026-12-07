@@ -1,0 +1,29 @@
+source: Archives Odoo/rayon-de-soleil.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1519-93a655d6/27%20rayon%20de%20soleil.jpg
+source_sha256: 7d1f5dbeee9b867106d8afe145f117864d61bba310471deb625e568029862872
+title: Rayon de soleil
+technique: huile
+series: campagne
+size_cm: null
+order: 38
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1919
+  - 0
+- - 1919
+  - 1056
+- - 0
+  - 1056
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

@@ -1,0 +1,29 @@
+source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Maison De Famille.JPG
+source_sha256: f9a026c14a586dde0629eb6c9e0fa69687834fb62b9487795c77cb7a6c9f31a9
+title: Maison de famille
+technique: aquarelle
+series: portraits-de-maison
+size_cm: null
+order: 4
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2296
+  - 0
+- - 2296
+  - 2376
+- - 0
+  - 2376
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les bords ne donnent pas assez de papier. Aucune correction du papier.

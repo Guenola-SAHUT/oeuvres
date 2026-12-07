@@ -1,0 +1,29 @@
+source: Archives Odoo/toscane.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1491-17924388/Huile-Toscane.jpg
+source_sha256: 6923a645f30bcd7e9219dc34b7f6a210d21692940e97b25f4af216ac942ece61
+title: Toscane
+technique: huile
+series: campagne
+size_cm: null
+order: 28
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 772
+- - 0
+  - 772
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

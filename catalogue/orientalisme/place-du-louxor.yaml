@@ -1,0 +1,30 @@
+source: Huile/Voyage En Egypte/Originaux/20200330_165930[93304].jpg
+source_sha256: 6520423867c3601bf0c87ba454157c0eb46bc98d71c9f569d81acea0aa9845bf
+title: Place du Louxor
+technique: huile
+series: orientalisme
+size_cm: null
+order: 54
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 3886
+  - 0
+- - 3886
+  - 1818
+- - 0
+  - 1818
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

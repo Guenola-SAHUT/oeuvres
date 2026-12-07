@@ -1,0 +1,34 @@
+source: Sanguine/Sanguine - Tom-w1280-h1280.jpg
+source_sha256: 56faaa1d1a0de2f82240717565c9a4bbfbf530cef75cb7a01e805d8d43f25c8d
+title: Tom
+technique: sanguine
+series: sanguine
+size_cm: null
+order: 1
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 656
+  - 0
+- - 656
+  - 656
+- - 0
+  - 656
+painted_zone:
+- 0.17
+- 0.02
+- 0.89
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

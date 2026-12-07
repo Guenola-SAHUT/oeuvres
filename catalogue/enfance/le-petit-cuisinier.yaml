@@ -1,0 +1,29 @@
+source: Archives Odoo/le-petit-cuisinier.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1426-1fd3aab5/29%20le%20petit%20cuisinier.jpg
+source_sha256: 0a21129c452b3e20c66fcfdf2b4672660c72ba0edb34f5054350cb4e816d7f2f
+title: Le petit cuisinier
+technique: huile
+series: enfance
+size_cm: null
+order: 12
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1889
+  - 0
+- - 1889
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

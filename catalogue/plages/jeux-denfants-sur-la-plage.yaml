@@ -1,0 +1,29 @@
+source: Archives Odoo/jeux-denfants-sur-la-plage.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1547-00806b49/Huile-Jeux-denfants-sur-la-plage-scaled.jpg
+source_sha256: 7eab7073d434a30fa8b2bc9eb4eb1dce02e4f7a467d295a8f5c49d6951729e77
+title: Jeux d’enfants sur la plage
+technique: huile
+series: plages
+size_cm: null
+order: 39
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 598
+- - 0
+  - 598
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

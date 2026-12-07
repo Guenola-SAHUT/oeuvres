@@ -4,6 +4,7 @@ title: Chloé
 technique: sanguine
 series: sanguine
 size_cm: null
+order: 2
 valide: false
 presentation: papier
 crop:
@@ -23,6 +24,7 @@ painted_zone:
 white_reference:
   mode: papier
   strength: 1
+calibration: null
 flat_field:
   strength: 1
   degree: 2

@@ -1,0 +1,29 @@
+source: Archives Odoo/sous-le-pommier.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1429-f41f9fc2/31%20sous%20le%20pommier.jpg
+source_sha256: 17807b86fe8496a1d77982a2c5a5134b3c544fe47ccaaa4ecfa5ebf675a35cf8
+title: Sous le pommier
+technique: huile
+series: enfance
+size_cm: null
+order: 9
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1403
+  - 0
+- - 1403
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

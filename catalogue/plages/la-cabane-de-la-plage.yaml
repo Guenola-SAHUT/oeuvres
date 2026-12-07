@@ -1,0 +1,29 @@
+source: Archives Odoo/la-cabane-de-la-plage.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1551-35a9be25/Huile-La-cabanne-de-la-plage.jpg
+source_sha256: 4211904331cfb282fb27b93c9c2993c94a274ae7ccaf93a0573a5cff3b1acc46
+title: La cabane de la plage
+technique: huile
+series: plages
+size_cm: null
+order: 42
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 974
+  - 0
+- - 974
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

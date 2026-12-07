@@ -1,0 +1,34 @@
+source: Sanguine/Sanguine - Marie.JPG
+source_sha256: d033692f924428a25d13b34d09b9fa396c66f57161d20d5adf4ca7d6fd455366
+title: Marie
+technique: sanguine
+series: sanguine
+size_cm: null
+order: 5
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 2348
+  - 0
+- - 2348
+  - 2347
+- - 0
+  - 2347
+painted_zone:
+- 0.02
+- 0.02
+- 0.98
+- 0.98
+white_reference:
+  mode: papier
+  strength: 1
+flat_field:
+  strength: 1
+  degree: 2
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.

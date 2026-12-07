@@ -8,6 +8,9 @@ import re
 import tomllib
 import unicodedata
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -40,6 +43,7 @@ LOSSLESS_SUFFIXES = {".tif", ".tiff", ".png"}
 LARGE_SOURCE = 200_000_000
 DIGEST_EDGE = 8 * 1024 * 1024
 TECHNIQUES = ("huile", "aquarelle", "sanguine")
+PRIVATE_DIRECTORIES = {"Contacts", "Devis & Factures"}
 PRESENTATIONS = ("papier", "image")
 WHITE_MODES = ("aucune", "papier", "zone", "variante")
 VARIANTS = ("aucune", "douce", "forte")
@@ -54,11 +58,11 @@ IMAGE_SUFFIXES = {*JPEG_SUFFIXES, *LOSSLESS_SUFFIXES, *HEIF_SUFFIXES}
 
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
-    "source", "source_sha256", "title", "technique", "series", "size_cm", "valide", "presentation",
+    "source", "source_scope", "source_url", "source_sha256", "title", "technique", "series", "size_cm", "order", "valide", "presentation",
     "crop", "painted_zone", "white_reference", "calibration", "flat_field", "black_point", "white_point",
     "rotation", "notes",
 )
-OPTIONAL_KEYS = {"painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
+OPTIONAL_KEYS = {"source_scope", "source_url", "order", "painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
 CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "couleur_carte", "exposition", "echelle_millimetres_par_pixel",
                     "feuille", "marqueurs", "focale_pixels", "bruit_pixels", "profondeur_millimetres", "taille_mesuree_cm",
                     "incertitude_taille_pourcent"}
@@ -105,10 +109,60 @@ def source_path(root, relative):
     path = Path(relative)
     if path.is_absolute() or ".." in path.parts:
         raise ValueError("Le chemin de la source doit être relatif au dossier des sources.")
+    if PRIVATE_DIRECTORIES.intersection(path.parts):
+        raise ValueError(f"Source invalide : {relative}")
     path = (root / path).resolve(strict=True)
-    if not path.is_relative_to(root) or not path.is_file():
+    if (not path.is_relative_to(root) or PRIVATE_DIRECTORIES.intersection(path.relative_to(root).parts)
+            or not path.is_file()):
         raise ValueError(f"Source invalide : {relative}")
     return path
+
+
+def is_odoo_image_url(url):
+    address = urlsplit(url)
+    return (address.scheme == "https" and address.netloc == "www.guenola-sahut.fr"
+            and address.path.startswith("/web/image/") and not address.query and not address.fragment)
+
+
+def artwork_source(root, settings):
+    """Use a local source when available. Fetch a recorded Odoo export when necessary."""
+    if settings.get("source_scope") == "documents":
+        root = root.parent
+    url = settings.get("source_url")
+    try:
+        return source_path(root, settings["source"])
+    except FileNotFoundError:
+        if not url:
+            raise
+
+    if not is_odoo_image_url(url):
+        raise ValueError(f"Adresse Odoo invalide : {url}")
+    directory = SCRATCH / "catalogue-odoo" / "sources"
+    directory.mkdir(parents=True, exist_ok=True)
+    identifier = hashlib.sha256(url.encode()).hexdigest()
+    destination = directory / (identifier + Path(settings["source"]).suffix)
+    if destination.is_file():
+        return destination
+
+    limit = 32 * 1024 * 1024
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urlopen(request, timeout=30) as response:
+        if not is_odoo_image_url(response.url) or response.headers.get_content_type() not in {
+            "image/jpeg", "image/png", "image/webp",
+        }:
+            raise ValueError(f"La réponse Odoo n’est pas une image prise en charge : {url}")
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"L’image Odoo dépasse 32 Mio : {url}")
+    with NamedTemporaryFile(dir=directory, delete=False) as temporary:
+        staged = Path(temporary.name)
+        try:
+            temporary.write(data)
+            temporary.close()
+            staged.replace(destination)
+        finally:
+            staged.unlink(missing_ok=True)
+    return destination
 
 
 def source_digest(path):
@@ -265,12 +319,20 @@ def load_settings(path):
     missing = [key for key in KEYS if key not in settings and key not in OPTIONAL_KEYS]
     if missing:
         raise ValueError(f"{where} : clés manquantes : {', '.join(missing)}.")
+    if "source_scope" in settings and settings["source_scope"] != "documents":
+        raise ValueError(f"{where} : source_scope doit valoir « documents ».")
+    if "source_url" in settings and (
+        not isinstance(settings["source_url"], str) or not is_odoo_image_url(settings["source_url"])
+    ):
+        raise ValueError(f"{where} : source_url doit désigner une image du site Odoo.")
     if settings["technique"] not in TECHNIQUES:
         raise ValueError(f"{where} : technique inconnue. Valeurs possibles : {', '.join(TECHNIQUES)}.")
     if not path.stem or slug(path.stem) != path.stem or not settings["series"] or slug(settings["series"]) != settings["series"]:
         raise ValueError(f"{where} : la série et le nom du fichier doivent utiliser des identifiants ASCII séparés par des tirets.")
     if path.parent.name != settings["series"]:
         raise ValueError(f"{where} : le nom du dossier doit correspondre à la série.")
+    if "order" in settings and (type(settings["order"]) is not int or settings["order"] < 1):
+        raise ValueError(f"{where} : order doit être un entier positif.")
     if not isinstance(settings["valide"], bool):
         raise ValueError(f"{where} : valide doit valoir true ou false.")
     digest = settings["source_sha256"]

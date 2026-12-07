@@ -1,0 +1,29 @@
+source: Archives Odoo/casa-del-sol.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1538-8a5fed0b/Huile-Casa-del-sol.jpg
+source_sha256: 10d6161e58ef094e0dcd2d0195af30e03f0c0d6447a2826c3c5533a82968bde0
+title: Casa del Sol
+technique: huile
+series: sud
+size_cm: null
+order: 52
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1031
+  - 0
+- - 1031
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

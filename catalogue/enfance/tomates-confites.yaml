@@ -1,0 +1,29 @@
+source: Archives Odoo/tomates-confites.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1428-1e653c68/30%20Tomates%20confites.jpg
+source_sha256: 026fc9be8a67e492d9343b0f34e404991f6d03e7d3983b62f2520ff97b0d36fd
+title: Tomates confites
+technique: huile
+series: enfance
+size_cm: null
+order: 15
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1919
+  - 0
+- - 1919
+  - 1208
+- - 0
+  - 1208
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

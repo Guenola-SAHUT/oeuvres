@@ -1,0 +1,29 @@
+source: Archives Odoo/clement.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1425-a9975d2f/31%20bis%20clement.jpg
+source_sha256: 617b8f08284f6fbe750eff223f5e27b0e3e3bef08e4188f408446bdfbde3f5be
+title: Clément
+technique: huile
+series: enfance
+size_cm: null
+order: 13
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1245
+  - 0
+- - 1245
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

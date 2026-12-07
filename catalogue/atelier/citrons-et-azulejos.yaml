@@ -1,0 +1,29 @@
+source: Archives Odoo/citrons-et-azulejos.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1527-bf0f7418/Huile-Citrons-azulejos.jpg
+source_sha256: 8ccb5422fd508891bc0c055ab5bd04d5385cc709e8b9297cf786b79bd45ebcd2
+title: Citrons et azulejos
+technique: huile
+series: atelier
+size_cm: null
+order: 66
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 1250
+- - 0
+  - 1250
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

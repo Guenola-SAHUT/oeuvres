@@ -1,0 +1,29 @@
+source: Archives Odoo/quentin.webp
+source_url: https://www.guenola-sahut.fr/web/image/1438-851c3359/30bis%20Quentin.webp
+source_sha256: c3b94d700b0288b5d536684e4ed6da3c6e3e25fe9a2fc6f9201e3d67de555424
+title: Quentin
+technique: huile
+series: enfance
+size_cm: null
+order: 11
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1261
+  - 0
+- - 1261
+  - 1927
+- - 0
+  - 1927
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

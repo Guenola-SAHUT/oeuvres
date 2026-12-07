@@ -1,0 +1,29 @@
+source: Archives Odoo/la-lectrice.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1526-c5bc5383/Huile-La-lectrice.jpg
+source_sha256: 05306fe080b9761ae01702d60a1279abe3dc4fc14b9fe39c4e70a9e8f8bbb2fc
+title: La lectrice
+technique: huile
+series: atelier
+size_cm: null
+order: 65
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 1266
+- - 0
+  - 1266
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

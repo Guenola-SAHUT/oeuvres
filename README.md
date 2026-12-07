@@ -22,9 +22,11 @@ mise run install
 | `mise run proposer` | `scripts/proposer.py` |
 | `mise run generer` | `scripts/generer.py` |
 | `mise run generer-apercus` | `scripts/generer.py --apercu` |
+| `mise run publier-apercus` | `scripts/publier_apercus.py` |
 | `mise run revue` | `scripts/revue.py` |
 | `mise run doublons` | `scripts/doublons.py` |
 | `mise run planches-doublons` | `scripts/planches_doublons.py` |
+| `mise run verifier-sources-odoo` | `scripts/verifier_sources_odoo.py` |
 | `mise run verifier-calibration` | `scripts/verifier_calibration.py` |
 
 Without mise, install Python 3.12 or later and uv, set `UV_CACHE_DIR` to a disk-backed location (for example `export UV_CACHE_DIR="$HOME/.cache/guenola-sahut-scratch/uv-cache"`) and run `uv sync --locked`.
@@ -36,7 +38,9 @@ Create `.local/configuration.toml` and set the root of the source photographs.
 root = "/path/to/Site Internet"
 ```
 
-You can set `GUENOLA_SOURCES` to override this root. The `source` in each catalogue entry is a path relative to the root. The scripts open the source photographs for reading only.
+You can set `GUENOLA_SOURCES` to override this root. The `source` in each catalogue entry is a path relative to the root. The scripts open the source photographs for reading only. With `source_scope: documents`, the path starts at the parent of the configured root.
+
+Some former gallery works use an Odoo web export because the source photograph was unavailable. The catalogue records its address as `source_url`. The generator first looks for the export at the local `source` path. It downloads the export to the scratch cache when that file is absent. Run `mise run verifier-sources-odoo` to fetch the provisional sources and check their recorded fingerprints. Before closing the Odoo site, save those exports at the recorded local paths or replace them with the source photographs and propose a new crop for each replacement.
 
 ## What the correction does
 
@@ -168,6 +172,7 @@ To refresh an existing entry, run `uv run --locked python scripts/proposer.py --
 | `source_sha256` | Fingerprint of the source. The generator stops when the source has another fingerprint. A file of at most 200 MB is hashed completely. For a larger file the fingerprint is the SHA-256 of the first 8 MB, the last 8 MB and the file size in bytes (eight bytes, big endian). |
 | `title`, `technique`, `series` | Display title, one of `huile`, `aquarelle` or `sanguine`, and the ASCII identifier of the series. Use lowercase words separated by hyphens for the series and file name. |
 | `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. With a `calibration`, the generator measures the current `crop` again and warns when `size_cm` differs from the result by more than 3 % or twice the uncertainty. |
+| `order` | Optional position in the former gallery, starting at 1. |
 | `valide` | `false` until the artist validates the correction against the physical work. The generator writes to `images/` only when this value is `true`. |
 | `presentation` | `papier` or `image`. For a watercolour or a sanguine, `papier` keeps the paper and trims it to a uniform margin around the painted zone. The margin is `paper_margin` of the catalogue settings, as a fraction of the long side of the painted zone. It is the same for all works, and the paper edges inside it stay. A sheet that has less paper than the margin on one side keeps what it has, and the generator warns that the margin is not uniform. `image` crops to the painted zone. An oil painting always uses `image` and is cropped to the canvas. Change this line for one work, or change the default in the proposer for the whole catalogue. |
 | `crop` | Four `[x, y]` corners in source pixels: top left, top right, bottom right, bottom left, clockwise. Coordinates start at zero and follow the source orientation after the EXIF rotation or flip. For `papier`, the corners are the outline of the sheet. The generator rejects a list in another order and says so. The generator estimates the output proportions from the mean lengths of opposite sides. |
@@ -190,7 +195,9 @@ uv run --locked python scripts/revue.py
 
 Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels. The 15 catalogued works take about 40 seconds in total.
 
-Run `mise run generer-apercus` to also export `apercus/<series>/<slug>.avif` for unvalidated works. Commit these working versions for the test website only. The artist has yet to validate these images. The generator uses the same AVIF settings and metadata as for validated images. When it writes a validated image to `images/`, it removes the corresponding file from `apercus/`. Stage the deletion with the catalogue update and the validated image.
+Run `mise run generer-apercus` to export local working versions to `apercus/<series>/<slug>.avif` for the test website. The generator uses the same AVIF settings and metadata as for validated images. It caps the long side of working versions at 2560 pixels and removes the local working version when it generates a validated image.
+
+Run `mise run publier-apercus` after a catalogue change to regenerate and publish all working versions. The task generates the images in an empty scratch directory. After generation succeeds, it force-pushes a single root commit to `origin/apercus`. The push checks that the remote branch still points to the commit it read before generation. Commit the catalogue settings and validated images on `main`.
 
 The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting with a `calibration` shows the source (with the outline of the sheet in orange and the crop in green) and the correction by the grey card, with the card name, the gains, the measured size with its uncertainty and the scale. A watercolour or a sanguine with a `calibration` also shows the outline of the sheet and its measured size. Any other oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
 

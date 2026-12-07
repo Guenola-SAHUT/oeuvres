@@ -46,3 +46,11 @@ run = "uv run --locked python scripts/verifier_calibration.py"
 [tasks.verifier-images]
 description = "Check AVIF output and metadata"
 run = "uv run --locked python scripts/verifier_images.py"
+
+[tasks.publier-apercus]
+description = "Generate and publish working versions on the apercus branch"
+run = "uv run --locked python scripts/publier_apercus.py"
+
+[tasks.verifier-sources-odoo]
+description = "Fetch and verify the provisional Odoo images"
+run = "uv run --locked python scripts/verifier_sources_odoo.py"

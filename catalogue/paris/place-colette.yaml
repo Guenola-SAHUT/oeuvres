@@ -1,0 +1,31 @@
+source: A ajouter/20230315_082820.jpg
+source_scope: documents
+source_sha256: fa79ab44e2700aff77912446d35458f5c18b3b78cce164967f230502ec73cc07
+title: Place Colette
+technique: huile
+series: paris
+size_cm: null
+order: 17
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 3832
+  - 0
+- - 3832
+  - 2483
+- - 0
+  - 2483
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

@@ -1,0 +1,29 @@
+source: Archives Odoo/brassees-de-fleurs.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1496-c60e4fcf/Huile-Brassees-de-fleurs.jpg
+source_sha256: 84f43ebe7cf49ec9bdbef2cb22f5ba6d7ba7edecd5f7ecfb0c1b592da5595b60
+title: Brassées de fleurs
+technique: huile
+series: campagne
+size_cm: null
+order: 33
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 697
+  - 0
+- - 697
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

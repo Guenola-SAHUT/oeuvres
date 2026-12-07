@@ -1,0 +1,30 @@
+source: Huile/Campagne/Originaux/Huile - Lendemain de mariage.jpg
+source_sha256: df724670d397228483853edbeceb826ad3ab9e9c8e1eed7bce6fd0d27f8cbe7a
+title: Lendemain de mariage
+technique: huile
+series: campagne
+size_cm: null
+order: 29
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 2732
+  - 0
+- - 2732
+  - 3562
+- - 0
+  - 3562
+painted_zone: null
+white_reference:
+  mode: variante
+  strength: 1
+  variante: aucune
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.

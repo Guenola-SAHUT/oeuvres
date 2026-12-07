@@ -1,0 +1,29 @@
+source: Archives Odoo/enfance.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1423-615fa7fd/28Huile-Enfance-1280x1280.jpg
+source_sha256: 49ae9e60631a99d3cecea79dee9cab407e24375a73007a6f9654bc4c53a3dcab
+title: Enfance
+technique: huile
+series: enfance
+size_cm: null
+order: 10
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 1266
+- - 0
+  - 1266
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

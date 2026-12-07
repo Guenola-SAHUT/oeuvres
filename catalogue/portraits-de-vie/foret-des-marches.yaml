@@ -1,0 +1,29 @@
+source: Archives Odoo/foret-des-marches.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1280-bd19be0d/Aquarelle-Foret-des-marches.jpg
+source_sha256: 8bacf88607bc342d4d67c8e2c6ead2ef26a3c6f570f4b2eecb84d25cc30d706f
+title: Forêt des Marches
+technique: aquarelle
+series: portraits-de-vie
+size_cm: null
+order: 5
+valide: false
+presentation: papier
+crop:
+- - 0
+  - 0
+- - 1279
+  - 0
+- - 1279
+  - 919
+- - 0
+  - 919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

@@ -1,0 +1,29 @@
+source: Archives Odoo/interieur.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1395-6ab9e48f/16%20interieur.JPG
+source_sha256: 147bb50ab34a1eaf89829960f1ff2667a902e0419e275d95a467cdafc9ab6cc1
+title: Intérieur
+technique: huile
+series: interieurs
+size_cm: null
+order: 8
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 1233
+  - 0
+- - 1233
+  - 1919
+- - 0
+  - 1919
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.

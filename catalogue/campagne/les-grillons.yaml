@@ -1,0 +1,29 @@
+source: Archives Odoo/les-grillons.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1494-1e6238f9/Huile-Les-grillons.jpg
+source_sha256: a499723d7f3e64c8332623e6cb3736b91699cbb6a2bd3b5b14d6d45b4c659529
+title: Les grillons
+technique: huile
+series: campagne
+size_cm: null
+order: 31
+valide: false
+presentation: image
+crop:
+- - 0
+  - 0
+- - 790
+  - 0
+- - 790
+  - 1279
+- - 0
+  - 1279
+painted_zone: null
+white_reference:
+  mode: aucune
+  strength: 1
+flat_field: null
+black_point: 0
+white_point: 255
+rotation: 0
+notes:
+- Export Odoo provisoire. Retrouver la photographie ou le scan d’origine.
