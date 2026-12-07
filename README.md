@@ -27,6 +27,7 @@ mise run install
 | `mise run doublons` | `scripts/doublons.py` |
 | `mise run planches-doublons` | `scripts/planches_doublons.py` |
 | `mise run verifier-sources-odoo` | `scripts/verifier_sources_odoo.py` |
+| `mise run verifier-doublons` | `scripts/verifier_doublons.py` |
 | `mise run verifier-calibration` | `scripts/verifier_calibration.py` |
 
 Without mise, install Python 3.12 or later and uv, set `UV_CACHE_DIR` to a disk-backed location (for example `export UV_CACHE_DIR="$HOME/.cache/guenola-sahut-scratch/uv-cache"`) and run `uv sync --locked`.
@@ -195,7 +196,7 @@ uv run --locked python scripts/generer.py
 uv run --locked python scripts/revue.py
 ```
 
-Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels.
+Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels. Generating all 101 working versions took 2 minutes and 28 seconds on the catalogue workstation, with the provisional sources already cached.
 
 Run `mise run generer-apercus` to export local working versions to `apercus/<series>/<slug>.avif` for the test website. The generator uses the same AVIF settings and metadata as for validated images. It caps the long side of working versions at 2560 pixels and removes the local working version when it generates a validated image.
 

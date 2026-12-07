@@ -1,7 +1,6 @@
 """Verify duplicate decisions with small synthetic images."""
 
 from pathlib import Path
-import tempfile
 
 from PIL import Image, ImageDraw
 import yaml
@@ -40,6 +39,7 @@ def main():
             path.unlink()
     make_pair(sources, "decided")
     decision_file = project / "catalogue/doublons.yaml"
+    decision_file.unlink(missing_ok=True)
 
     _, _, groups, _, _ = doublons.review_groups(sources)
     assert len(groups) == 1, "initial pair must appear"

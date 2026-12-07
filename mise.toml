@@ -54,3 +54,7 @@ run = "uv run --locked python scripts/publier_apercus.py"
 [tasks.verifier-sources-odoo]
 description = "Fetch and verify the provisional Odoo images"
 run = "uv run --locked python scripts/verifier_sources_odoo.py"
+
+[tasks.verifier-doublons]
+description = "Check duplicate decisions with synthetic images"
+run = "uv run --locked python scripts/verifier_doublons.py"

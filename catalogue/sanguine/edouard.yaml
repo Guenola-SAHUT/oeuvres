@@ -7,19 +7,15 @@ size_cm: null
 valide: false
 presentation: papier
 crop:
-- - 200
+- - 0
   - 0
 - - 4432
   - 0
 - - 4432
   - 4432
-- - 200
+- - 0
   - 4432
-painted_zone:
-- 0.021
-- 0.02
-- 0.9056
-- 0.98
+painted_zone: null
 white_reference:
   mode: papier
   strength: 1
@@ -31,7 +27,6 @@ black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- 'Rogner le bord gauche du papier, assombri par la photographie. Le papier est plus bleu à gauche et
-  plus chaud à droite. La correction rend l’éclairage uniforme et donne au papier une seule couleur pour
-  toute la feuille, celle de la moitié droite. Elle ne corrige pas l’écart de teinte : le bord gauche
-  reste bleuté. Vérifier ce bord avec la feuille.'
+- Conserver toute la photographie. La marge gauche contient des traits de l’épaule.
+- Le papier photographié est plus bleu à gauche et plus chaud à droite. Vérifier la teinte et le
+  bord inférieur sur le dessin.
