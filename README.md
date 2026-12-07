@@ -199,6 +199,14 @@ Run `mise run generer-apercus` to export local working versions to `apercus/<ser
 
 Run `mise run publier-apercus` after a catalogue change to regenerate and publish all working versions. The task generates the images in an empty scratch directory. After generation succeeds, it force-pushes a single root commit to `origin/apercus`. The push checks that the remote branch still points to the commit it read before generation. Commit the catalogue settings and validated images on `main`.
 
+To deploy the updated test website immediately, run the deployment workflow in the website repository. GitHub CLI needs an account with permission to run that workflow.
+
+```sh
+gh workflow run deploy-website.yml --repo Guenola-SAHUT/website --ref main
+```
+
+The daily website build also picks up the new catalogue and working versions.
+
 The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting with a `calibration` shows the source (with the outline of the sheet in orange and the crop in green) and the correction by the grey card, with the card name, the gains, the measured size with its uncertainty and the scale. A watercolour or a sanguine with a `calibration` also shows the outline of the sheet and its measured size. Any other oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
 
 ### Format of the web images
