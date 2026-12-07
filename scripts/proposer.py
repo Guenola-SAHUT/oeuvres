@@ -299,7 +299,7 @@ def refresh(settings_path, root, catalogue, options=None):
     pixels = thumbnail(path, ANALYSIS_SIZE, original).numpy()
     outline = None
     if calibration:
-        marked = detect_sheet(original)
+        marked = detect_sheet(original, load_layout())
         if marked is None:
             raise ValueError(f"{settings_path} : aucun marqueur de la feuille de calibration dans la photographie.")
         oil = settings["technique"] == "huile"
