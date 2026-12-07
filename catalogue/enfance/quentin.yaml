@@ -1,6 +1,6 @@
-source: Archives Odoo/quentin.webp
-source_url: https://www.guenola-sahut.fr/web/image/1438-851c3359/30bis%20Quentin.webp
-source_sha256: c3b94d700b0288b5d536684e4ed6da3c6e3e25fe9a2fc6f9201e3d67de555424
+source: Archives Odoo/quentin.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1424
+source_sha256: 3cc8d3061f0bd537db7bb09db20abbd882e5018da46a76e7d25bea25ae2d89c0
 title: Quentin
 technique: huile
 series: enfance
@@ -14,9 +14,9 @@ crop:
 - - 1261
   - 0
 - - 1261
-  - 1927
+  - 1919
 - - 0
-  - 1927
+  - 1919
 painted_zone: null
 white_reference:
   mode: aucune

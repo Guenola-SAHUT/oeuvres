@@ -1,6 +1,6 @@
-source: Archives Odoo/voilier-dans-la-houle.webp
-source_url: https://www.guenola-sahut.fr/web/image/1606-6dc43cc3/20mer.webp
-source_sha256: d42bd2c52cc9c5485d5b95fe609874c77646a685001cea3f373851af63ac2ebb
+source: Archives Odoo/voilier-dans-la-houle.jpg
+source_url: https://www.guenola-sahut.fr/web/image/1401
+source_sha256: 795f8c4827b95a5d7cc13271bf7e0d39c4aaba4283b72133f2309a62328dc940
 title: Voilier dans la houle
 technique: huile
 series: voiliers
@@ -10,13 +10,13 @@ valide: false
 presentation: image
 crop:
 - - 0
+  - 11
+- - 1430
   - 0
-- - 689
-  - 0
-- - 689
-  - 927
-- - 0
-  - 927
+- - 1430
+  - 1919
+- - 9
+  - 1919
 painted_zone: null
 white_reference:
   mode: aucune
