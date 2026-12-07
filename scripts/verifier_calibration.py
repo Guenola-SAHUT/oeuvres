@@ -31,11 +31,12 @@ import argparse
 import struct
 import sys
 import time
+import traceback
 from contextlib import contextmanager
 from functools import partial
 
 from calibration import (
-    calibrate, compare_sizes, detect_sheet, fit_geometry, load_layout, measure_reference, measure_work, neutrality, project, rebuild_geometry,
+    calibrate, compare_sizes, detect_sheet, fit_geometry, load_layout, measure_reference, measure_work, neutrality, paper_card_warning, project, rebuild_geometry,
     sheet_scale, white_balance_gains,
 )
 from commun import (
@@ -100,6 +101,7 @@ class Check:
         try:
             yield
         except Exception as error:
+            traceback.print_exc()
             self.require(name, False, f"{type(error).__name__} : {error}")
 
 
@@ -545,9 +547,11 @@ def check_depth(painting, layout, catalogue, profile, check):
     check.require("sans focale : la profondeur est ignorée et signalée une fois",
                   sum("profondeur_millimetres est ignorée" in warning for warning in warnings) == 1
                   and block_bare["profondeur_millimetres"] == 0.0)
+    manual = dict(block_bare, profondeur_millimetres=30.0)
+    _, _, warnings = measure_work(manual, layout, crop, IMAGE_SIZE)
+    check.require("sans focale : la profondeur manuelle est signalée", any("profondeur_millimetres est ignorée" in warning for warning in warnings))
     _, _, warnings = measure_work(block_bare, layout, crop, IMAGE_SIZE)
-    check.require("sans focale : la génération ne répète pas l’avertissement de profondeur",
-                  all("profondeur_millimetres" not in warning for warning in warnings))
+    check.require("sans focale : aucune alerte pour une profondeur nulle", all("profondeur_millimetres" not in warning for warning in warnings))
 
 
 def check_large(painting, layout, catalogue, profile, check):
@@ -617,7 +621,19 @@ def check_dark_card(painting, layout, catalogue, profile, check, shadow=False):
 def check_watercolour(painting, layout, catalogue, profile, check):
     """A watercolour with the sheet in the frame: the sheet is hidden from the crop, the size is measured, the paper target stays."""
     root = FOLDER / "sources"
+    def linear_colour(colour):
+        srgb = np.array(colour, dtype=np.float64) / 255
+        return np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+
+    neutral_card = linear_colour((118, 118, 118))
+    for label, colour, should_warn in (("cible catalogue", (246, 244, 240), False),
+                                       ("ivoire", (250, 246, 232), True),
+                                       ("papier bleuté", (242, 244, 247), False),
+                                       ("papier crème", (238, 226, 198), True)):
+        warning = paper_card_warning(linear_colour(colour), neutral_card)
+        check.require(f"chromatisme nominal : {label}", bool(warning) == should_warn, warning or "aucun avertissement")
     for name, label, paper, tinted in (
+        ("ivoire", "papier ivoire", (250, 246, 232), True),
         ("creme", "papier crème", (238, 226, 198), True),
         ("blanche", "papier blanc", (244, 242, 238), False),
         ("bleutee", "papier légèrement bleuté", (242, 244, 247), False),

@@ -195,7 +195,7 @@ def find_sheet(original, options):
     try:
         sheet = detect_sheet(original)
     except ValueError as error:
-        raise ValueError(f"{error} Si la photographie n’a pas de feuille de calibration, ajoutez --sans-feuille.") from error
+        raise ValueError(f"Le fichier de disposition calibration/disposition.yaml est invalide : {error}") from error
     if sheet is None and options.sheet == "required":
         raise ValueError("Aucun marqueur de la feuille de calibration dans la photographie.")
     return sheet
@@ -265,7 +265,7 @@ def propose(relative, technique, series, title, root, catalogue, options=None):
             warnings.append("La feuille de calibration est dans le cadrage : le papier n’est pas estimé. Réglez crop sur les quatre coins du papier, puis lancez --mettre-a-jour.")
         elif estimate is not None and not estimate["clipped"]:
             target = np.array([linear_level(value) for value in catalogue["paper_target"]])
-            warning = paper_card_warning(estimate["colour"], settings["calibration"]["couleur_carte"], target)
+            warning = paper_card_warning(estimate["colour"], settings["calibration"]["couleur_carte"])
             if warning:
                 warnings.append(warning)
     if marked:
@@ -314,7 +314,7 @@ def refresh(settings_path, root, catalogue, options=None):
                 warnings.append(difference)
         if not oil and estimate is not None and not estimate["clipped"]:
             target = np.array([linear_level(value) for value in catalogue["paper_target"]])
-            warning = paper_card_warning(estimate["colour"], block["couleur_carte"], target)
+            warning = paper_card_warning(estimate["colour"], block["couleur_carte"])
             if warning:
                 warnings.append(warning)
         for warning in warnings:
@@ -380,18 +380,14 @@ def main():
         print(write_preview(pixels, corners, filename, None, settings["painted_zone"], estimate, sheet, outline))
         for warning in warnings:
             print(f"attention : {warning}")
-    except cv2.error:
-        if arguments.debug:
-            raise
-        parser.exit(1, "Impossible d’analyser la photographie. Vérifiez le fichier, le cadrage et la feuille de calibration.\n")
-    except (AttributeError, ZeroDivisionError):
-        if arguments.debug:
-            raise
-        parser.exit(1, "Impossible de calculer la proposition. Vérifiez les réglages, le cadrage et la disposition de la feuille.\n")
-    except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
+    except (FileNotFoundError, ValueError, OSError, pyvips.Error, KeyError, TypeError) as error:
         if arguments.debug:
             raise
         parser.exit(1, f"{error}\n")
+    except Exception as error:
+        if arguments.debug:
+            raise
+        parser.exit(1, f"Erreur interne ({type(error).__name__}) : {error}. Relancez avec --debug pour afficher la trace complète.\n")
 
 
 if __name__ == "__main__":

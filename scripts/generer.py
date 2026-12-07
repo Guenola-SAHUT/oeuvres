@@ -193,7 +193,7 @@ def correct(prepared, catalogue, variant=None, black_point=True):
             paper = prepared.reference if prepared.reference is not None else (
                 estimate["colour"] if estimate is not None and not estimate["clipped"] else None)
             if paper is not None:
-                warning = paper_card_warning(paper, calibration["couleur_carte"], target)
+                warning = paper_card_warning(paper, calibration["couleur_carte"])
                 if warning:
                     report["warnings"].append(warning)
             report["calibration"] = calibration["carte"]
@@ -280,18 +280,14 @@ def main():
             print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:
                 print(f"  attention : {warning}")
-    except cv2.error:
-        if arguments.debug:
-            raise
-        parser.exit(1, "Impossible de traiter la photographie. Vérifiez le fichier source et le cadrage.\n")
-    except (AttributeError, ZeroDivisionError):
-        if arguments.debug:
-            raise
-        parser.exit(1, "Impossible de générer l’image. Vérifiez les réglages, le cadrage et la disposition de la feuille.\n")
-    except (OSError, ValueError, KeyError, TypeError, pyvips.Error) as error:
+    except (FileNotFoundError, ValueError, OSError, pyvips.Error, KeyError, TypeError) as error:
         if arguments.debug:
             raise
         parser.exit(1, f"{error}\n")
+    except Exception as error:
+        if arguments.debug:
+            raise
+        parser.exit(1, f"Erreur interne ({type(error).__name__}) : {error}. Relancez avec --debug pour afficher la trace complète.\n")
 
 
 if __name__ == "__main__":

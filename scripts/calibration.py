@@ -38,7 +38,7 @@ FLAT_LIMIT = 0.03
 # In linear light, read noise has a floor and shot noise grows with the square root of the signal.
 # Use a noise allowance below the level of a normally exposed grey card.
 DARK_NOISE_FLOOR = 0.035
-NOISE_REFERENCE_LEVEL = 0.18
+DARK_NOISE_COEFFICIENT = 0.18
 PAPER_RATIO_LIMIT = 0.75
 MINIMUM_CARD_AREA_MM2 = 1500
 CARD_ERODE_MM = 2.0
@@ -73,9 +73,13 @@ CARD_RATIO_RANGE = (0.12, 0.35)
 PAPER_NEUTRAL_LIMIT = 0.06
 PAPER_BLUE_LIMIT = 0.10
 INK_NEUTRAL_LIMIT = 0.15
-# The warm paper target already differs from neutral by about 4 %. Allow a further 6 %
-# for neutral or slightly blue paper with optical brighteners.
-PAPER_CARD_LIMIT = 0.10
+# The warm paper target differs from neutral by about 4 %. Allow 4 % more.
+# This flags ivory paper (250, 246, 232) and accepts slightly blue paper (242, 244, 247).
+# Neutral chroma limits accept the catalogue target (-3.9 % blue) and blue paper (+11.4 %).
+# They flag ivory (-12.5 %) and cream (-26 %), while allowing optical brighteners.
+PAPER_WARM_LIMIT = 0.08
+PAPER_COOL_LIMIT = 0.15
+PAPER_CHANNEL_LIMIT = 0.06
 
 
 @dataclass
@@ -460,7 +464,7 @@ def measure_grey_card(original, sheet, layout, reference, forced=None):
     luminance = pixels @ LUMINANCE
     smooth = cv2.GaussianBlur(luminance, (0, 0), 0.6 * scale)
     gradient = np.hypot(cv2.Sobel(smooth, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(smooth, cv2.CV_32F, 0, 1, ksize=3)) / 8
-    noise_allowance = np.sqrt(DARK_NOISE_FLOOR ** 2 + NOISE_REFERENCE_LEVEL * smooth)
+    noise_allowance = np.sqrt(DARK_NOISE_FLOOR ** 2 + DARK_NOISE_COEFFICIENT * smooth)
     variation = gradient / np.maximum(smooth, noise_allowance) * scale
     valid = (pixels.max(axis=2) < CLIPPED_LEVEL) & (pixels.min(axis=2) > 0.0005)
     flat = ((variation < FLAT_LIMIT) & valid).astype(np.uint8)
@@ -504,9 +508,10 @@ def measure_grey_card(original, sheet, layout, reference, forced=None):
     width_mm, height_mm = box_width / scale, box_height / scale
     name, error = name_card(layout, width_mm, height_mm, forced)
     if name is None:
-        warnings.append(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm : "
-                        "aucune carte connue (" + ", ".join(layout["cards"]) + "). La carte est peut-être en partie cachée.")
-        name = "inconnue"
+        if forced is None:
+            raise ValueError(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm : aucune carte connue. Indiquez la carte avec --carte.")
+        warnings.append(f"La surface grise mesure {max(width_mm, height_mm):.0f} × {min(width_mm, height_mm):.0f} mm : aucune carte connue. La carte indiquée avec --carte est utilisée.")
+        name = forced
     else:
         nominal = layout["cards"][name]["size_mm"]
         if error is None or area < COVERAGE_WARNING * nominal[0] * nominal[1]:
@@ -654,8 +659,11 @@ def measure_work(calibration, layout, crop, image_size):
     millimetres nearer to the camera than the sheet.
     """
     geometry = rebuild_geometry(calibration, layout, image_size)
-    depth = float(calibration.get("profondeur_millimetres") or 0.0) if geometry.pose is not None else 0.0
+    stored_depth = float(calibration.get("profondeur_millimetres") or 0.0)
+    depth = stored_depth if geometry.pose is not None else 0.0
     size, warnings = plane_size(geometry.plane(depth), crop)
+    if stored_depth > 0 and geometry.pose is None:
+        warnings.append("profondeur_millimetres est ignorée : la position de l’appareil ne peut pas être déterminée sans focale EXIF.")
     plan = layout["variants"][calibration["disposition"]]
     identifiers = calibration.get("marqueurs") or [marker["identifier"] for marker in plan["markers"]]
     uncertainty = size_uncertainty(plan, identifiers, geometry, depth, crop, calibration.get("bruit_pixels") or 0.5)
@@ -729,24 +737,20 @@ def neutrality(original, sheet, reference, gains):
     return {"paper": results["paper"], "ink": results["ink"], "warnings": warnings}
 
 
-def paper_card_difference(paper, card, target):
-    """Return the largest relative difference of the chroma between the paper corrected by the card and the paper target.
-
-    The paper and the card are colours in linear light that the photograph measured. The card gains
-    make the card neutral. If the paper is white under that light, the corrected paper has the chroma
-    of the target. A tinted paper, or a light that differs between the card and the work, makes a difference.
-    """
+def paper_card_difference(paper, card):
+    """Return the red, green and blue chroma differences from neutral after card correction."""
     corrected = np.asarray(paper, dtype=np.float64) * white_balance_gains(np.asarray(card, dtype=np.float64))
-    target = np.asarray(target, dtype=np.float64)
-    return float(np.max(np.abs((corrected / (corrected @ LUMINANCE)) / (target / (target @ LUMINANCE)) - 1)))
+    return corrected / (corrected @ LUMINANCE) - 1
 
 
-def paper_card_warning(paper, card, target):
-    """Return a warning when the card and the paper do not give the same white balance, else None."""
-    difference = paper_card_difference(paper, card, target)
-    if difference > PAPER_CARD_LIMIT:
-        return (f"Le papier, corrigé avec la carte grise, s’écarte de {difference:.0%} de la cible du papier : le papier est teinté, "
-                "ou la lumière n’est pas la même sur la carte et sur l’œuvre. La couleur suit la cible du papier du catalogue ; la carte sert de contrôle.")
+def paper_card_warning(paper, card):
+    """Return a warning when card gains show tinted paper, else None."""
+    red, green, blue = paper_card_difference(paper, card)
+    tinted = (blue < -PAPER_WARM_LIMIT or blue > PAPER_COOL_LIMIT
+              or max(abs(red), abs(green)) > PAPER_CHANNEL_LIMIT)
+    if tinted:
+        return (f"Le papier, corrigé avec la carte grise, présente un écart bleu de {blue:+.0%} par rapport au gris neutre : "
+                "le papier est teinté, ou la lumière n’est pas la même sur la carte et sur l’œuvre. La couleur suit la cible du papier du catalogue ; la carte sert de contrôle.")
     return None
 
 
