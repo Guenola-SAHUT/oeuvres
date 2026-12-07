@@ -255,7 +255,7 @@ def write_file(destination, data):
         staged.unlink(missing_ok=True)
 
 
-def generate(settings_path, root, catalogue, *, publish_preview=False, preview_directory=PREVIEW_DIRECTORY):
+def generate(settings_path, root, catalogue, *, publish_preview=False, preview_directory=PREVIEW_DIRECTORY, preview_only=False):
     prepared = prepare(settings_path, root, catalogue)
     settings = prepared.settings
     pixels, report = correct(prepared, catalogue)
@@ -263,6 +263,9 @@ def generate(settings_path, root, catalogue, *, publish_preview=False, preview_d
     destinations = [scratch_path(settings_path, settings)]
     final = output_path(settings_path, settings)
     preview = preview_directory / final.parent.name / final.name
+    if preview_only:
+        write_file(preview, data)
+        return [preview], report
     if settings["valide"]:
         destinations.append(final)
         stale_jpeg = find_web_image(final, suffixes=JPEG_SUFFIXES)
@@ -285,6 +288,8 @@ def main():
     parser.add_argument("--apercu", action="store_true", help="Écrit les versions de travail dans apercus/ pour le site de test.")
     parser.add_argument("--dossier-apercus", type=Path, default=PREVIEW_DIRECTORY,
                         help="Choisit le dossier des versions de travail.")
+    parser.add_argument("--versions-de-travail-seulement", action="store_true",
+                        help="Écrit les versions de travail des œuvres non validées uniquement.")
     parser.add_argument("--debug", action="store_true", help="Affiche la trace complète en cas d’erreur.")
     arguments = parser.parse_args()
     try:
@@ -294,8 +299,11 @@ def main():
         if not paths:
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
+            if arguments.versions_de_travail_seulement and load_settings(path)["valide"]:
+                continue
             destinations, report = generate(
-                path, root, catalogue, publish_preview=arguments.apercu, preview_directory=arguments.dossier_apercus
+                path, root, catalogue, publish_preview=arguments.apercu, preview_directory=arguments.dossier_apercus,
+                preview_only=arguments.versions_de_travail_seulement
             )
             print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:

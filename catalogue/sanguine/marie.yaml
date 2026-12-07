@@ -1,5 +1,5 @@
-source: Sanguine/Sanguine - Marie.JPG
-source_sha256: d033692f924428a25d13b34d09b9fa396c66f57161d20d5adf4ca7d6fd455366
+source: Ancien Site/Sanguine - Portrait Marie.jpg
+source_sha256: 523cb6f90a8c2881547b1bfb5413b15d7c461aab0dc60cc8663240432396812a
 title: Marie
 technique: sanguine
 series: sanguine
@@ -10,17 +10,13 @@ presentation: papier
 crop:
 - - 0
   - 0
-- - 2348
+- - 2528
   - 0
-- - 2348
-  - 2347
+- - 2528
+  - 2879
 - - 0
-  - 2347
-painted_zone:
-- 0.02
-- 0.02
-- 0.98
-- 0.98
+  - 2879
+painted_zone: null
 white_reference:
   mode: papier
   strength: 1
@@ -31,4 +27,4 @@ black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- La photographie montre la signature entière.

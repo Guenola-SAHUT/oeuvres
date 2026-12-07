@@ -5,11 +5,14 @@ import difflib
 import hashlib
 import os
 import re
+import time
 import tomllib
 import unicodedata
+from http.client import IncompleteRead
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.parse import urlsplit
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -124,36 +127,68 @@ def is_odoo_image_url(url):
             and address.path.startswith("/web/image/") and not address.query and not address.fragment)
 
 
+def download_export(url, expected):
+    """Retry transient failures and return only bytes that match the catalogue."""
+    limit = 32 * 1024 * 1024
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=30) as response:
+                if urlsplit(response.url).netloc != urlsplit(url).netloc:
+                    raise ValueError(f"Redirection inattendue : {url}")
+                data = response.read(limit + 1)
+            break
+        except HTTPError as error:
+            if attempt == 2 or (error.code not in {408, 429} and error.code < 500):
+                raise
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
+    if len(data) > limit or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f"L’empreinte SHA-256 de l’export ne correspond pas au catalogue : {url}")
+    return data
+
+
 def artwork_source(root, settings):
-    """Use a local source when available. Fetch a recorded Odoo export when necessary."""
+    """Use a verified local copy or fetch the archived export before trying its original URL."""
     if settings.get("source_scope") == "documents":
         root = root.parent
     url = settings.get("source_url")
-    try:
-        return source_path(root, settings["source"])
-    except FileNotFoundError:
-        if not url:
-            raise
+    relative = settings["source"]
+    if not url:
+        return source_path(root, relative)
 
-    if not is_odoo_image_url(url):
-        raise ValueError(f"Adresse Odoo invalide : {url}")
+    expected = settings.get("source_sha256")
+    path = Path(relative)
+    if (not is_odoo_image_url(url) or not re.fullmatch(r"[0-9a-f]{64}", expected or "")
+            or len(path.parts) != 2 or path.parts[0] != "Archives Odoo"
+            or path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}):
+        raise ValueError(f"Source provisoire incomplète ou invalide : {relative}")
+    try:
+        local = source_path(root, relative)
+    except FileNotFoundError:
+        pass
+    else:
+        if source_digest(local) == expected:
+            return local
+
     directory = SCRATCH / "catalogue-odoo" / "sources"
     directory.mkdir(parents=True, exist_ok=True)
-    identifier = hashlib.sha256(url.encode()).hexdigest()
-    destination = directory / (identifier + Path(settings["source"]).suffix)
-    if destination.is_file():
+    destination = directory / (expected + path.suffix)
+    if destination.is_file() and source_digest(destination) == expected:
         return destination
 
-    limit = 32 * 1024 * 1024
-    request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(request, timeout=30) as response:
-        if not is_odoo_image_url(response.url) or response.headers.get_content_type() not in {
-            "image/jpeg", "image/png", "image/webp",
-        }:
-            raise ValueError(f"La réponse Odoo n’est pas une image prise en charge : {url}")
-        data = response.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError(f"L’image Odoo dépasse 32 Mio : {url}")
+    archive = "https://raw.githubusercontent.com/Guenola-SAHUT/oeuvres/sources-odoo/"
+    try:
+        data = download_export(archive + quote(path.as_posix()), expected)
+    except (OSError, IncompleteRead, ValueError) as archive_error:
+        try:
+            data = download_export(url, expected)
+        except (OSError, IncompleteRead, ValueError) as origin_error:
+            raise ValueError(f"Impossible d’obtenir l’export vérifié {relative}. "
+                             f"Archive : {archive_error}. Ancien site : {origin_error}") from origin_error
+
     with NamedTemporaryFile(dir=directory, delete=False) as temporary:
         staged = Path(temporary.name)
         try:

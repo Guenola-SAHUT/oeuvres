@@ -16,19 +16,17 @@ crop:
   - 2474
 - - 0
   - 2474
-painted_zone:
-- 0.02
-- 0.0304
-- 0.98
-- 0.9797
+painted_zone: null
 white_reference:
   mode: papier
   strength: 1
+calibration: null
 flat_field:
   strength: 1
   degree: 2
+  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- Le cadrage conserve le papier sous le motif et la signature en bas à droite.

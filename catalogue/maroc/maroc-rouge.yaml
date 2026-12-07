@@ -1,33 +1,30 @@
-source: Ancien Site/Acrylique - Maroc Rouge.jpg
-source_sha256: d5035b520edfdef2c7cc73a957a086b8d83b2b91d2baa49a93364bff7a3e8c52
+source: Huile/Maroc/maroc2-81x151 correction.jpg
+source_sha256: 802f8ab51d72a323918f495d90ebccbc438bd8d721ed7b164470c2365fe1b4ea
 title: Maroc rouge
 technique: huile
 series: maroc
-size_cm:
-- 150.0
-- 80.0
+size_cm: null
 order: 59
 valide: false
 presentation: image
 crop:
 - - 0
   - 0
-- - 3714
+- - 18145
   - 0
-- - 3714
-  - 2289
+- - 18145
+  - 9684
 - - 0
-  - 2289
+  - 9684
 painted_zone: null
 white_reference:
-  mode: variante
+  mode: aucune
   strength: 1
-  variante: aucune
 flat_field: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
-- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
-- Le nom du fichier source indique une acrylique.
+- Cette photographie montre le cadrage large et la signature. L’ancien site montrait un autre cadrage.
+- 'Dimensions à confirmer : le nom de la photographie indique 151 × 81 cm ; le nom de l’ancienne image
+  indique 150 × 80 cm.'

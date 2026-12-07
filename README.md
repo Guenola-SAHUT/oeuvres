@@ -40,7 +40,9 @@ root = "/path/to/Site Internet"
 
 You can set `GUENOLA_SOURCES` to override this root. The `source` in each catalogue entry is a path relative to the root. The scripts open the source photographs for reading only. With `source_scope: documents`, the path starts at the parent of the configured root.
 
-Some former gallery works use an Odoo web export because the source photograph was unavailable. The catalogue records its address as `source_url`. The generator first looks for the export at the local `source` path. It downloads the export to the scratch cache when that file is absent. Run `mise run verifier-sources-odoo` to fetch the provisional sources and check their recorded fingerprints. Before closing the Odoo site, save those exports at the recorded local paths or replace them with the source photographs and propose a new crop for each replacement.
+Some works use a public Odoo export until the artist supplies an original. The `sources-odoo` branch contains one root commit with the exports at their catalogue paths under `Archives Odoo/`. Its `manifest.json` maps each path to the original URL and its SHA-256 fingerprint. The branch contains public exports only.
+
+The generator uses a local copy or a cached copy if its SHA-256 matches the catalogue. When it needs to download a file, it tries the `sources-odoo` branch first, then the recorded `source_url`. It retries temporary network failures and checks the SHA-256 before it writes a download to the scratch cache. Run `mise run verifier-sources-odoo` to check the provisional sources. Keep paths stable when updating the branch. Update the manifest and the catalogue together if a source changes. Keep the existing exports when adding an entry.
 
 ## What the correction does
 
@@ -193,11 +195,11 @@ uv run --locked python scripts/generer.py
 uv run --locked python scripts/revue.py
 ```
 
-Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels. The 15 catalogued works take about 40 seconds in total.
+Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels.
 
 Run `mise run generer-apercus` to export local working versions to `apercus/<series>/<slug>.avif` for the test website. The generator uses the same AVIF settings and metadata as for validated images. It caps the long side of working versions at 2560 pixels and removes the local working version when it generates a validated image.
 
-Run `mise run publier-apercus` after a catalogue change to regenerate and publish all working versions. The task generates the images in an empty scratch directory. After generation succeeds, it force-pushes a single root commit to `origin/apercus`. The push checks that the remote branch still points to the commit it read before generation. Commit the catalogue settings and validated images on `main`.
+Run `mise run publier-apercus` after a catalogue change to regenerate and publish all working versions. The task requires a clean `main` at the commit published on `origin/main`. It generates only the unvalidated works in an empty scratch directory. After generation succeeds, it force-pushes a single root commit to `origin/apercus`. The push checks that the remote branch still points to the commit it read before generation. Commit the catalogue settings and validated images on `main`.
 
 To deploy the updated test website immediately, run the deployment workflow in the website repository. GitHub CLI needs an account with permission to run that workflow.
 

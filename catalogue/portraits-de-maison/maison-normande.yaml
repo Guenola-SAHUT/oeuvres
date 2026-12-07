@@ -1,5 +1,5 @@
-source: Aquarelle/Miniatures/Aquarelle - Maison Normande.JPG
-source_sha256: 5c5259b4619867853dc9d86fc1d7c06cecb8c992277a9c2ad61581bb8a554452
+source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Maison Normande.JPG
+source_sha256: 968ddabeb6040d94403faa7a45d21f2c1955765ce7fec17f8463efa4102e9348
 title: Maison normande
 technique: aquarelle
 series: portraits-de-maison
@@ -10,27 +10,19 @@ presentation: papier
 crop:
 - - 0
   - 0
-- - 2531
+- - 3611
   - 0
-- - 2531
+- - 3611
   - 2531
 - - 0
   - 2531
 painted_zone: null
 white_reference:
-  mode: zone
-  rectangle:
-  - 1700
-  - 2460
-  - 400
-  - 55
-  strength: 0.7
-calibration: null
+  mode: aucune
+  strength: 1
 flat_field: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- 'La marge inférieure et la signature appartiennent à l’œuvre. Seule une bande étroite de papier est
-  visible en bas : l’éclairage inégal (gauche plus sombre que droite) n’est pas corrigé. La référence
-  est la zone de papier la plus claire.'
+- Le scan montre les côtés et la signature.

@@ -209,13 +209,13 @@ def to_analysis(points, original, pixels):
     return np.asarray(points, dtype=np.float64) / scale
 
 
-def propose(relative, technique, series, title, root, catalogue, options=None, *, source_scope=None, source_url=None):
+def propose(relative, technique, series, title, root, catalogue, options=None, *, source_scope=None, source_url=None, source_sha256=None):
     options = options or Options()
     location = {"source": relative}
     if source_scope:
         location["source_scope"] = source_scope
     if source_url:
-        location["source_url"] = source_url
+        location.update(source_url=source_url, source_sha256=source_sha256)
     path = artwork_source(root, location)
     original = load_source(path)
     pixels = thumbnail(path, ANALYSIS_SIZE, original).numpy()

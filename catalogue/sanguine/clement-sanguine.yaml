@@ -1,5 +1,5 @@
-source: Sanguine/Sanguine - Clément.jpg
-source_sha256: d2d8406cd6d2c3fb72cf8f54cdc8a59b151e8a2db1841d3b1d35c43902a3d13d
+source: Ancien Site/Sanguine - Portrait Clément.jpg
+source_sha256: 6c08d2f5130cb71854b2336cc11f821c5fba09058a39687da98d99f697ac6e7d
 title: Clément
 technique: sanguine
 series: sanguine
@@ -10,17 +10,13 @@ presentation: papier
 crop:
 - - 0
   - 0
-- - 3240
+- - 2469
   - 0
-- - 3240
-  - 3241
+- - 2469
+  - 2439
 - - 0
-  - 3241
-painted_zone:
-- 0.02
-- 0.02
-- 0.8933
-- 0.98
+  - 2439
+painted_zone: null
 white_reference:
   mode: papier
   strength: 1
@@ -31,4 +27,4 @@ black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
+- La photographie montre la signature et le bas du dessin.

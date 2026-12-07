@@ -8,7 +8,7 @@ Correct the photograph, never the painting. A correction removes what the camera
 
 ## Sources
 
-The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it.
+The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Internet/` (4.4 GB, outside the repository). The scripts read this path from a local, ignored setting; they never write into it. The `sources-odoo` branch holds the public exports of the former site and their SHA-256 manifest in a single root commit. Keep these files outside `main`. The generator checks the fingerprint before caching an export.
 
 ## Layout
 
@@ -28,7 +28,7 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 
 - Every correction is declarative (one settings file per work) and reproducible from the original. No manual retouching of exported files.
 - Commit only the web sources (about 2500 px on the long side at most) and the settings, never the originals.
-- A web source goes to `images/` only when the artist validated the correction and the settings file has `valide: true`. The generator writes every image to the scratch review folder. Use `mise run generer-apercus` to write local working versions to `apercus/` for the test website. The long side is at most 2560 pixels. Use `mise run publier-apercus` to regenerate the complete set and replace the single root commit on `origin/apercus` with a force push limited to that branch.
+- A web source goes to `images/` only when the artist validated the correction and the settings file has `valide: true`. The generator writes every image to the scratch review folder. Use `mise run generer-apercus` to write local working versions to `apercus/` for the test website. The long side is at most 2560 pixels. Run `mise run publier-apercus` from a clean `main` that matches `origin/main`. The task generates only unvalidated works and replaces the single root commit on `origin/apercus`.
 - The paper of watercolours and sanguines goes to the paper target of `catalogue/catalogue.yaml`, with or without a calibration sheet. With a sheet, the grey card only checks the paper and the sheet gives the size. An oil painting photographed with the calibration sheet takes the gains of its grey card (`calibration` in its settings), computed from the card colour after the levels. For any other oil painting, the artist chooses the white balance variant.
 - The size that the calibration measures is exact in the plane of the sheet. A thick work needs a spacer under the sheet, or `calibration.profondeur_millimetres`.
 - The calibration sheet gives geometry only. Never print a colour reference on it. The grey card gives the colour.

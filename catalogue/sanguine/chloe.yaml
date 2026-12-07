@@ -1,5 +1,5 @@
-source: Sanguine/Sanguine - Chloé.jpg
-source_sha256: f3670b47ff3b23d19ad64f044d7af22037ca458553c52633f8d2421c9ab3bfce
+source: Ancien Site/portrait-sanguine.jpg
+source_sha256: 42cbc1222b72d4b1dfa3640113304cedc9b6c2f74410dc458205ef1e99688baa
 title: Chloé
 technique: sanguine
 series: sanguine
@@ -10,31 +10,21 @@ presentation: papier
 crop:
 - - 0
   - 0
-- - 2146
+- - 2493
   - 0
-- - 2146
-  - 2146
+- - 2493
+  - 2581
 - - 0
-  - 2146
-painted_zone:
-- 0.02
-- 0.02
-- 0.98
-- 0.98
+  - 2581
+painted_zone: null
 white_reference:
   mode: papier
   strength: 1
-calibration: null
 flat_field:
   strength: 1
   degree: 2
-  region: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- 'Le papier est bleuté en bas à gauche et blanc écrêté en haut à gauche. La correction donne au papier
-  la couleur du catalogue, avec une seule couleur pour toute la feuille, et rend l’éclairage uniforme.
-  Les hachures pâles du bord inférieur ne comptent pas comme papier : elles gardent leur teinte. La teinte
-  du papier qui varie sur la feuille n’est pas corrigée : le bas gauche reste légèrement bleuté. L’éclairage
-  varie de 25 % sur la feuille : comparer les bords et les coins avec la feuille.'
+- La photographie montre la signature entière.

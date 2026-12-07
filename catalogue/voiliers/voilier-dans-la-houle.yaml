@@ -1,6 +1,6 @@
-source: Mail du 11-11/20231020_112300.jpg
-source_scope: documents
-source_sha256: 15ffc5766c4b767ec021b7fad3bdecd41d43e237f4507619e388b75d53206dd5
+source: Archives Odoo/voilier-dans-la-houle.webp
+source_url: https://www.guenola-sahut.fr/web/image/1606-6dc43cc3/20mer.webp
+source_sha256: d42bd2c52cc9c5485d5b95fe609874c77646a685001cea3f373851af63ac2ebb
 title: Voilier dans la houle
 technique: huile
 series: voiliers
@@ -11,22 +11,23 @@ presentation: image
 crop:
 - - 0
   - 0
-- - 2824
+- - 689
   - 0
-- - 2824
-  - 3680
+- - 689
+  - 927
 - - 0
-  - 3680
+  - 927
 painted_zone: null
 white_reference:
-  mode: variante
+  mode: aucune
   strength: 1
-  variante: aucune
+calibration: null
 flat_field: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
-- Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
-- Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
-- Titre descriptif provisoire à confirmer.
+- Export provisoire de l’ancien site. Le ciel, le pavillon, l’équipage et la signature diffèrent de l’autre
+  photographie.
+- Demander à l’artiste s’il s’agit de deux tableaux ou d’une reprise du même tableau. Le titre reste à
+  confirmer.
