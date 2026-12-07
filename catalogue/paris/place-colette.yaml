@@ -25,7 +25,8 @@ white_reference:
 flat_field: null
 black_point: 0
 white_point: 255
-rotation: 0
+rotation: 90
 notes:
 - Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
 - Les trois variantes de balance des blancs sont sur la planche de revue. L’artiste choisit.
+- La rotation suit l’orientation de l’image du site Odoo.
