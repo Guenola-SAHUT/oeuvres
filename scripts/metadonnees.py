@@ -10,7 +10,7 @@ import pyvips
 
 
 OWNER = "Guénola SAHUT"
-EXIF_TEXT = "Copyright Guenola SAHUT. All rights reserved."
+EXIF_TEXT = "Copyright Guenola SAHUT. All rights reserved." # EXIF ASCII fields cannot store the accented name.
 EXIF_ARTIST = "Guenola SAHUT"
 RIGHTS_TEXT = "Tous droits réservés"
 XMP = f"""<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
@@ -42,7 +42,7 @@ def exif():
 
 def with_metadata(image):
     """Return a copy of the image that carries the compact sRGB profile, the EXIF copyright and the XMP rights."""
-    # The EXIF block of libvips always states a resolution. The neutral value of 72 pixels per inch replaces the default of 25.4.
+    # The EXIF block of libvips always states a resolution. The conventional value of 72 pixels per inch replaces the default of 25.4.
     image = image.copy(xres=72 / 25.4, yres=72 / 25.4)
     for name in image.get_fields():
         if image.get_typeof(name) == pyvips.GValue.blob_type:

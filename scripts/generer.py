@@ -258,6 +258,9 @@ def generate(settings_path, root, catalogue):
     final = output_path(settings_path, settings)
     if settings["valide"]:
         destinations.append(final)
+        stale_jpeg = final.with_suffix(".jpg")
+        if stale_jpeg.is_file():
+            report["warnings"].append(f"{stale_jpeg} est un ancien format JPEG. Supprimez-le avec git rm {stale_jpeg}.")
     elif existing := find_web_image(final):
         report["warnings"].append(f"{existing} existe pour une œuvre qui n’est pas validée.")
     for destination in destinations:

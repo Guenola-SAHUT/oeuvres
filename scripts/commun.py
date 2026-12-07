@@ -19,7 +19,7 @@ SCRATCH.mkdir(parents=True, exist_ok=True)
 (SCRATCH / "temporaire").mkdir(parents=True, exist_ok=True)
 os.environ["TMPDIR"] = str(SCRATCH / "temporaire")
 os.environ.setdefault("VIPS_DISC_THRESHOLD", "32m")
-os.environ.setdefault("VIPS_CONCURRENCY", "2")
+os.environ["VIPS_CONCURRENCY"] = "2"
 
 import cv2
 import numpy as np
@@ -49,7 +49,7 @@ WEB_SUFFIX = ".avif"
 WEB_SUFFIXES = (".avif", ".jpg")
 # Chroma sampling of the AVIF encoder, and the value of the `subsample_mode` option of libvips.
 AVIF_CHROMA = {"4:4:4": "off", "4:2:0": "on"}
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".gif", ".avif", ".heic", ".jp2"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp", ".gif", ".heic", ".jp2"}
 
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
@@ -380,6 +380,7 @@ def find_web_image(path):
     The suffix of `path` is ignored. The function tries the suffixes of `WEB_SUFFIXES` in
     order, so that an AVIF file wins over a JPEG file of the former format.
     """
+    path = path.with_suffix(path.suffix.lower())
     return next((candidate for candidate in (path.with_suffix(suffix) for suffix in WEB_SUFFIXES) if candidate.is_file()), None)
 
 

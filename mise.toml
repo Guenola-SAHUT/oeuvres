@@ -38,3 +38,7 @@ run = "uv run --locked python scripts/planches_doublons.py"
 [tasks.verifier-calibration]
 description = "Check the calibration pipeline with synthetic photographs"
 run = "uv run --locked python scripts/verifier_calibration.py"
+
+[tasks.verifier-images]
+description = "Check AVIF output and metadata"
+run = "uv run --locked python scripts/verifier_images.py"
