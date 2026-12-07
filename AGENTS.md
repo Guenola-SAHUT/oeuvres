@@ -33,7 +33,7 @@ The original photographs and scans are in `~/Documents/Guénola SAHUT/Site Inter
 - The calibration sheet gives geometry only. Never print a colour reference on it. The grey card gives the colour.
 - Change the layout of a sheet only in `calibration/disposition.yaml`. Generate the sheets and the protocol again with `feuille_calibration.py` and `protocole.py`. Run `verifier_calibration.py` after a change of the detection or of the layout.
 - The web sources are AVIF. A PDF file cannot embed AVIF: a print script converts to JPEG or PNG first.
-- The pipeline reads JPEG, HEIC, HEIF, TIFF and PNG. It does not read RAW files.
+- The pipeline reads JPEG, HEIC, HEIF, TIFF and PNG source files. It does not read AVIF or RAW sources.
 - User-facing content is in French, with correct accents. Never use the em dash or the en dash (the long dashes).
 - Commit directly on `main`. Messages follow Conventional Commits, in English. Do not mention AI tools or assistants, and add no `Co-Authored-By` or "Generated with" lines.
 - Never commit the original photographs or scans (often 100 MB to 1 GB), and never commit anything from `Contacts/` or `Devis & Factures/` in the asset folder: they hold private client data.

@@ -20,8 +20,8 @@ variants:
 size_limit: 2500
 # AVIF encoding of the web images: quality from 1 to 100, chroma sampling ("4:4:4" keeps full
 # colour resolution, "4:2:0" halves it) and encoder effort from 0 (fastest) to 9 (slowest).
-# The effort 3 takes about 2 seconds for an image of 2500 pixels. The effort 4 takes about 11
-# seconds for a file that is not smaller.
+# Measured on the 15 catalogued works. For place-du-marche at 2500 pixels, effort 3 takes about
+# 2 seconds and effort 4 takes about 11 seconds for a file that is not smaller.
 avif_quality: 85
 avif_chroma: "4:4:4"
 avif_effort: 3
