@@ -627,11 +627,11 @@ def check_watercolour(painting, layout, catalogue, profile, check):
 
     neutral_card = linear_colour((118, 118, 118))
     nominal = (("cible catalogue, bleu -3.8 %", (246, 244, 240), False),
-               ("ivoire, bleu -12.4 %", (250, 246, 232), True),
+               ("ivoire, bleu -12.3 %", (250, 246, 232), True),
                ("papier bleuté, bleu +3.0 %", (242, 244, 247), False),
                ("papier crème, bleu -26.3 %", (238, 226, 198), True),
                ("bleu fort, bleu +18.6 %", (235, 235, 255), True),
-               ("bleu juste sous limite, bleu +9.9 %", (248, 248, 255), False),
+               ("bleu juste sous la limite, bleu +9.90 %", (239, 239, 250), False),
                ("rouge fort, rouge +15.4 %", (255, 235, 235), True))
     for label, colour, should_warn in nominal:
         warning = paper_card_warning(linear_colour(colour), neutral_card)

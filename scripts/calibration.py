@@ -74,7 +74,7 @@ PAPER_NEUTRAL_LIMIT = 0.06
 PAPER_BLUE_LIMIT = 0.10
 INK_NEUTRAL_LIMIT = 0.15
 # Neutral chroma limits accept the target (-3.8 % blue) and blue paper (+3.0 %).
-# They flag ivory (-12.4 %) and cream (-26.3 %). The cool limit matches PAPER_BLUE_LIMIT.
+# They flag ivory (-12.3 %) and cream (-26.3 %). The cool limit matches PAPER_BLUE_LIMIT.
 PAPER_WARM_LIMIT = 0.08
 PAPER_COOL_LIMIT = PAPER_BLUE_LIMIT
 PAPER_CHANNEL_LIMIT = 0.06

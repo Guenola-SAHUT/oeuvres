@@ -9,7 +9,7 @@ from commun import (
     ANALYSIS_SIZE, REPOSITORY, REVIEW, TECHNIQUES, cv2, load_catalogue, load_settings, load_source, np, oriented_size,
     pyvips, rectangle, save_settings, slug, source_digest, source_path, source_root, thumbnail,
 )
-from correction import black_point_proposal, decode, linear_level, paper_surface, painted_zone, reliable_sides
+from correction import black_point_proposal, decode, paper_surface, painted_zone, reliable_sides
 from geometrie import FULL_WINDOW, rectify, sheet_size
 
 
@@ -192,8 +192,9 @@ def find_sheet(original, options):
     """
     if options.sheet == "never":
         return None
+    layout = load_layout()
     try:
-        sheet = detect_sheet(original)
+        sheet = detect_sheet(original, layout)
     except ValueError as error:
         raise ValueError(f"{error} Si la photographie n’a pas de feuille de calibration, ajoutez --sans-feuille.") from error
     if sheet is None and options.sheet == "required":
