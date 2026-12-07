@@ -21,6 +21,7 @@ mise run install
 | --- | --- |
 | `mise run proposer` | `scripts/proposer.py` |
 | `mise run generer` | `scripts/generer.py` |
+| `mise run generer-apercus` | `scripts/generer.py --apercu` |
 | `mise run revue` | `scripts/revue.py` |
 | `mise run doublons` | `scripts/doublons.py` |
 | `mise run planches-doublons` | `scripts/planches_doublons.py` |
@@ -188,6 +189,8 @@ uv run --locked python scripts/revue.py
 ```
 
 Both commands accept a list of catalogue files to select individual works. With no arguments they use the full catalogue. The generator writes every image to `~/.cache/guenola-sahut-scratch/revue/images/<series>/<slug>.avif` for review. It writes `images/<series>/<slug>.avif` only for a work with `valide: true`. It limits the long side to 2500 pixels. The 15 catalogued works take about 40 seconds in total.
+
+Run `mise run generer-apercus` to also export `apercus/<series>/<slug>.avif` for unvalidated works. Commit these working versions for the test website only. The artist has yet to validate these images. The generator uses the same AVIF settings and metadata as for validated images. When it writes a validated image to `images/`, it removes the corresponding file from `apercus/`. Stage the deletion with the catalogue update and the validated image.
 
 The review sheet is `~/.cache/guenola-sahut-scratch/revue/avant-apres.jpg`. A watercolour or a sanguine shows the source and the correction, with the mean paper colour at the corners that show paper and the spread between them. A corner counts when at least 60 % of its pixels are paper (all channels at least 200, channels within 30 levels of each other). The sheet states the number of counted corners, or that the corners are painted. An oil painting with a `calibration` shows the source (with the outline of the sheet in orange and the crop in green) and the correction by the grey card, with the card name, the gains, the measured size with its uncertainty and the scale. A watercolour or a sanguine with a `calibration` also shows the outline of the sheet and its measured size. Any other oil painting shows the source and the three variants of the white balance, and marks the chosen one. When the work has a black point, each variant uses it, and a fifth cell shows the chosen variant without the black point. A `!` flags a warning, which the command prints in the terminal. Check the signature, the paper or canvas edges and the dark and light areas. The artist validates each correction against the physical work.
 

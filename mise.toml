@@ -23,6 +23,10 @@ run = "uv run --locked python scripts/proposer.py"
 description = "Generate the web images (AVIF) of the catalogue"
 run = "uv run --locked python scripts/generer.py"
 
+[tasks.generer-apercus]
+description = "Generate web images and working versions for the test website"
+run = "uv run --locked python scripts/generer.py --apercu"
+
 [tasks.revue]
 description = "Build the review sheet"
 run = "uv run --locked python scripts/revue.py"

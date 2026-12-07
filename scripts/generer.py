@@ -1,7 +1,7 @@
 """Generate web images (AVIF) from the catalogue.
 
 Every image goes to the scratch review folder. Only a work with `valide: true` also goes
-to `images/`.
+to `images/`. With `--apercu`, other works also go to `apercus/`.
 """
 
 from dataclasses import dataclass, field
@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from commun import (
-    ANALYSIS_SIZE, AVIF_CHROMA, JPEG_SUFFIXES, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
+    ANALYSIS_SIZE, AVIF_CHROMA, JPEG_SUFFIXES, REPOSITORY, catalogue_files, crop_corners, find_web_image, load_catalogue, load_settings, load_source, np,
     oriented_size, output_path, pyvips, rectangle, scratch_path, selection_parser, source_digest,
     source_path, source_root, thumbnail, to_srgb,
 )
@@ -249,27 +249,34 @@ def write_file(destination, data):
         staged.unlink(missing_ok=True)
 
 
-def generate(settings_path, root, catalogue):
+def generate(settings_path, root, catalogue, *, publish_preview=False):
     prepared = prepare(settings_path, root, catalogue)
     settings = prepared.settings
     pixels, report = correct(prepared, catalogue)
     data = encode_avif(pixels, catalogue)
     destinations = [scratch_path(settings_path, settings)]
     final = output_path(settings_path, settings)
+    preview = REPOSITORY / "apercus" / final.parent.name / final.name
     if settings["valide"]:
         destinations.append(final)
         stale_jpeg = find_web_image(final, suffixes=JPEG_SUFFIXES)
         if stale_jpeg is not None:
             report["warnings"].append(f"{stale_jpeg} est un ancien format JPEG. Supprimez-le avec git rm {stale_jpeg}.")
-    elif existing := find_web_image(final):
-        report["warnings"].append(f"{existing} existe pour une œuvre qui n’est pas validée.")
+    else:
+        if existing := find_web_image(final):
+            report["warnings"].append(f"{existing} existe pour une œuvre qui n’est pas validée.")
+        if publish_preview:
+            destinations.append(preview)
     for destination in destinations:
         write_file(destination, data)
+    if settings["valide"]:
+        preview.unlink(missing_ok=True)
     return destinations, report
 
 
 def main():
     parser = selection_parser("Génère les images web à partir des sources et du catalogue.")
+    parser.add_argument("--apercu", action="store_true", help="Écrit les versions de travail dans apercus/ pour le site de test.")
     parser.add_argument("--debug", action="store_true", help="Affiche la trace complète en cas d’erreur.")
     arguments = parser.parse_args()
     try:
@@ -279,7 +286,7 @@ def main():
         if not paths:
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
-            destinations, report = generate(path, root, catalogue)
+            destinations, report = generate(path, root, catalogue, publish_preview=arguments.apercu)
             print(f"{path.stem}: " + " ".join(str(destination) for destination in destinations))
             for warning in report["warnings"]:
                 print(f"  attention : {warning}")
