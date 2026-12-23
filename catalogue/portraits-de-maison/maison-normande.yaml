@@ -21,7 +21,12 @@ crop:
   - 2531
 painted_zone: null
 white_reference:
-  mode: aucune
+  mode: zone
+  rectangle:
+  - 1713
+  - 126
+  - 46
+  - 46
   strength: 1
 flat_field: null
 black_point: 0

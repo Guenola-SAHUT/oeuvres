@@ -21,12 +21,17 @@ crop:
   - 2376
 painted_zone: null
 white_reference:
-  mode: aucune
-  strength: 1
+  mode: zone
+  rectangle:
+  - 759
+  - 2286
+  - 41
+  - 41
+  strength: 0.85
 flat_field: null
 black_point: 0
 white_point: 255
 rotation: 0
 notes:
 - Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
-- Les bords ne donnent pas assez de papier. Aucune correction du papier.
+- La référence du papier est une petite zone de papier nu, à vérifier sur l’œuvre.
