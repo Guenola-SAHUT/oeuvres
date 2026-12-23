@@ -61,11 +61,11 @@ IMAGE_SUFFIXES = {*JPEG_SUFFIXES, *LOSSLESS_SUFFIXES, *HEIF_SUFFIXES}
 
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
-    "source", "source_scope", "source_url", "source_sha256", "title", "description", "title_english", "description_english", "detail", "technique", "series", "size_cm", "order", "valide", "presentation",
+    "source", "source_scope", "source_url", "source_sha256", "title", "description", "title_english", "description_english", "detail", "technique", "series", "size_cm", "order", "valide", "withheld", "presentation",
     "crop", "painted_zone", "white_reference", "calibration", "flat_field", "black_point", "white_point",
     "rotation", "notes",
 )
-OPTIONAL_KEYS = {"description", "title_english", "description_english", "detail", "source_scope", "source_url", "order", "painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
+OPTIONAL_KEYS = {"withheld", "description", "title_english", "description_english", "detail", "source_scope", "source_url", "order", "painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
 CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "couleur_carte", "exposition", "echelle_millimetres_par_pixel",
                     "feuille", "marqueurs", "focale_pixels", "bruit_pixels", "profondeur_millimetres", "taille_mesuree_cm",
                     "incertitude_taille_pourcent"}
@@ -378,6 +378,10 @@ def load_settings(path):
         raise ValueError(f"{where} : order doit être un entier positif.")
     if not isinstance(settings["valide"], bool):
         raise ValueError(f"{where} : valide doit valoir true ou false.")
+    if not isinstance(settings.setdefault("withheld", False), bool):
+        raise ValueError(f"{where} : withheld doit valoir true ou false.")
+    if settings["withheld"] and settings["valide"]:
+        raise ValueError(f"{where} : une œuvre retenue (withheld) ne peut pas être validée.")
     digest = settings["source_sha256"]
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError(f"{where} : source_sha256 doit contenir 64 chiffres hexadécimaux. Lancez python scripts/proposer.py --mettre-a-jour.")

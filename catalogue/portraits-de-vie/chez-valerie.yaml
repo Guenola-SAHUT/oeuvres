@@ -9,6 +9,7 @@ series: portraits-de-vie
 size_cm: null
 order: 6
 valide: false
+withheld: true
 presentation: papier
 crop:
 - - 0
@@ -28,5 +29,6 @@ black_point: 0
 white_point: 255
 rotation: 0
 notes:
+- Retenue. Une dédicace donne des renseignements privés. Demander l’accord des clients avant de publier.
 - Aucun contour net avec un fond uni. Le cadrage conserve toute la source.
 - Les bords ne donnent pas assez de papier. Aucune correction du papier.

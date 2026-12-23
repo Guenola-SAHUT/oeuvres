@@ -274,7 +274,7 @@ def generate(settings_path, root, catalogue, *, publish_preview=False, preview_d
     else:
         if existing := find_web_image(final):
             report["warnings"].append(f"{existing} existe pour une œuvre qui n’est pas validée.")
-        if publish_preview:
+        if publish_preview and not settings["withheld"]:
             destinations.append(preview)
     for destination in destinations:
         write_file(destination, data)
@@ -299,7 +299,7 @@ def main():
         if not paths:
             raise ValueError("Aucune œuvre dans le catalogue.")
         for path in paths:
-            if arguments.versions_de_travail_seulement and load_settings(path)["valide"]:
+            if arguments.versions_de_travail_seulement and (load_settings(path)["valide"] or load_settings(path)["withheld"]):
                 continue
             destinations, report = generate(
                 path, root, catalogue, publish_preview=arguments.apercu, preview_directory=arguments.dossier_apercus,
