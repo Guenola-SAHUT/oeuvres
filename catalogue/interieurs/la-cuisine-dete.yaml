@@ -2,6 +2,9 @@ source: Archives Odoo/la-cuisine-dete.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1439-ce729280/Huile-La-cuisine-dete.jpg
 source_sha256: 3f565dea47c231ea024afa35e8e99aa51558f6557fe732d3a80fb11ec79367df
 title: La cuisine d’été
+description: "Une cuisine étroite remplie de plantes et de fruits, avec un sol à cabochons noirs et une porte-fenêtre ouverte sur le jardin."
+title_english: "The summer kitchen"
+description_english: "A narrow kitchen full of plants and fruit, with black inset floor tiles and a French window open onto the garden."
 technique: huile
 series: interieurs
 size_cm: null

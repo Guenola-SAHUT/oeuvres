@@ -2,6 +2,9 @@ source: Archives Odoo/voilier-dans-la-houle.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1401
 source_sha256: 795f8c4827b95a5d7cc13271bf7e0d39c4aaba4283b72133f2309a62328dc940
 title: Voilier dans la houle
+description: "Un voilier chargé d’un équipage en blanc gîte dans la houle, vu de l’arrière, devant une côte montagneuse grise."
+title_english: "Sailing boat in the swell"
+description_english: "Seen from astern, a sailing boat heels in the swell off a grey mountainous coast. Its crew are dressed in white."
 technique: huile
 series: voiliers
 size_cm: null

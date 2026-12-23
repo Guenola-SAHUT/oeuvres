@@ -174,6 +174,8 @@ To refresh an existing entry, run `uv run --locked python scripts/proposer.py --
 | `source` | Path relative to the source root. |
 | `source_sha256` | Fingerprint of the source. The generator stops when the source has another fingerprint. A file of at most 200 MB is hashed completely. For a larger file the fingerprint is the SHA-256 of the first 8 MB, the last 8 MB and the file size in bytes (eight bytes, big endian). |
 | `title`, `technique`, `series` | Display title, one of `huile`, `aquarelle` or `sanguine`, and the ASCII identifier of the series. Use lowercase words separated by hyphens for the series and file name. |
+| `description` | Optional. French text alternative of the image for a blind visitor, one sentence of 60 to 160 characters. It does not repeat the title or the technique. |
+| `title_english`, `description_english` | Optional. English translation of `title` and `description`, for the English pages of the website. A name of a person or a place stays in French. |
 | `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. With a `calibration`, the generator measures the current `crop` again and warns when `size_cm` differs from the result by more than 3 % or twice the uncertainty. |
 | `order` | Optional position in the former gallery, starting at 1. |
 | `valide` | `false` until the artist validates the correction against the physical work. The generator writes to `images/` only when this value is `true`. |

@@ -1,6 +1,9 @@
 source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Île d'Yeu.jpg
 source_sha256: f1d299dc0213bd921b93d72f449d112e287d591cc12641fba1a9d70417ddcd8b
 title: Île d’Yeu
+description: "Une maison blanche aux volets bleus et aux toits de tuiles, au fond d’une pelouse ensoleillée bordée d’arbres."
+title_english: "Île d’Yeu"
+description_english: "A white house with blue shutters and tiled roofs, at the end of a sunlit lawn bordered by trees."
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null

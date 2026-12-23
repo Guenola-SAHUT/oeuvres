@@ -1,6 +1,9 @@
 source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Maison Normande.JPG
 source_sha256: 968ddabeb6040d94403faa7a45d21f2c1955765ce7fec17f8463efa4102e9348
 title: Maison normande
+description: "Une maison à colombages et briques sous un toit d’ardoise, précédée d’un jardin avec un bassin carré et de grands arbres."
+title_english: "House in Normandy"
+description_english: "A half-timbered brick house under a slate roof, behind a garden with a square pond and tall trees."
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null

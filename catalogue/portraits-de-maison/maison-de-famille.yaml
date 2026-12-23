@@ -1,6 +1,9 @@
 source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Maison De Famille.JPG
 source_sha256: f9a026c14a586dde0629eb6c9e0fa69687834fb62b9487795c77cb7a6c9f31a9
 title: Maison de famille
+description: "Une grande demeure claire au fond d’un parc, des enfants jouant sur la pelouse, entre deux troncs d’arbres qui l’encadrent."
+title_english: "Family home"
+description_english: "A large pale house at the end of a park, children playing on the lawn, framed by two tree trunks."
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null

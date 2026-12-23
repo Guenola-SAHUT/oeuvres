@@ -1,6 +1,9 @@
 source: Huile/Maroc/maroc place du marché150x80signature.jpg
 source_sha256: e0607402e396e10c03130d5805fe69f30682de44ce6cc5b0628f1c7e7a7f4e71
 title: Place du marché
+description: "Une place aux maisons roses et au minaret, avec un grand arbre à gauche, des auvents et de petites silhouettes au marché."
+title_english: "Market square"
+description_english: "A square with pink houses and a minaret, a large tree on the left, awnings and small figures at the market."
 technique: huile
 series: maroc
 size_cm:

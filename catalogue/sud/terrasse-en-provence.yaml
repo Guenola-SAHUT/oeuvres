@@ -2,6 +2,9 @@ source: Archives Odoo/terrasse-en-provence.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1536-51565a19/Huile-Terrasse-en-Provence.jpg
 source_sha256: 2781db3480f882defe0f81888cdb84350ccb6352d78ce1149b5b03264e9e683a
 title: Terrasse en Provence
+description: "Des tables de bistrot et des chaises en bois sous des parasols bleutés, dans une rue ombragée aux façades claires."
+title_english: "Terrace in Provence"
+description_english: "Bistro tables and wooden chairs under bluish parasols, in a shaded street with pale house fronts."
 technique: huile
 series: sud
 size_cm: null

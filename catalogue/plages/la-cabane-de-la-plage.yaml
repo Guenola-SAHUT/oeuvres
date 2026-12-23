@@ -2,6 +2,9 @@ source: Archives Odoo/la-cabane-de-la-plage.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1551-35a9be25/Huile-La-cabanne-de-la-plage.jpg
 source_sha256: 4211904331cfb282fb27b93c9c2993c94a274ae7ccaf93a0573a5cff3b1acc46
 title: La cabane de la plage
+description: "L’intérieur d’une cabane en bois avec une banquette couverte de serviettes colorées, des étagères et des flotteurs suspendus."
+title_english: "The beach hut"
+description_english: "The inside of a wooden hut with a bench covered in coloured towels, shelves and hanging floats."
 technique: huile
 series: plages
 size_cm: null

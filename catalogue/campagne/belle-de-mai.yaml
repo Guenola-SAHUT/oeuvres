@@ -2,6 +2,9 @@ source: Archives Odoo/belle-de-mai.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1489-ae515552/Huile-Belle-de-Mai-scaled.jpg
 source_sha256: 0247b2d6ea3314ea1c0007ef5a917171341a5694fce1840005a6108502576c5d
 title: Belle de Mai
+description: "Une femme en robe bleue, les cheveux relevés et le visage de profil, tient une grande brassée de fleurs roses dans un jardin."
+title_english: "Belle de Mai"
+description_english: "A woman in a blue dress, her hair up and her face in profile, holds a large armful of pink flowers in a garden."
 technique: huile
 series: campagne
 size_cm: null

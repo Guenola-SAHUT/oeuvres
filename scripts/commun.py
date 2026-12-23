@@ -61,11 +61,11 @@ IMAGE_SUFFIXES = {*JPEG_SUFFIXES, *LOSSLESS_SUFFIXES, *HEIF_SUFFIXES}
 
 # Keys of a settings file, in the order in which the scripts write them.
 KEYS = (
-    "source", "source_scope", "source_url", "source_sha256", "title", "technique", "series", "size_cm", "order", "valide", "presentation",
+    "source", "source_scope", "source_url", "source_sha256", "title", "description", "title_english", "description_english", "technique", "series", "size_cm", "order", "valide", "presentation",
     "crop", "painted_zone", "white_reference", "calibration", "flat_field", "black_point", "white_point",
     "rotation", "notes",
 )
-OPTIONAL_KEYS = {"source_scope", "source_url", "order", "painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
+OPTIONAL_KEYS = {"description", "title_english", "description_english", "source_scope", "source_url", "order", "painted_zone", "flat_field", "rotation", "notes", "presentation", "size_cm", "calibration"}
 CALIBRATION_KEYS = {"source", "disposition", "carte", "gains", "couleur_carte", "exposition", "echelle_millimetres_par_pixel",
                     "feuille", "marqueurs", "focale_pixels", "bruit_pixels", "profondeur_millimetres", "taille_mesuree_cm",
                     "incertitude_taille_pourcent"}
@@ -360,6 +360,9 @@ def load_settings(path):
         not isinstance(settings["source_url"], str) or not is_odoo_image_url(settings["source_url"])
     ):
         raise ValueError(f"{where} : source_url doit désigner une image du site Odoo.")
+    for key in ("description", "title_english", "description_english"):
+        if key in settings and (not isinstance(settings[key], str) or not settings[key].strip()):
+            raise ValueError(f"{where} : {key} doit être un texte non vide.")
     if settings["technique"] not in TECHNIQUES:
         raise ValueError(f"{where} : technique inconnue. Valeurs possibles : {', '.join(TECHNIQUES)}.")
     if not path.stem or slug(path.stem) != path.stem or not settings["series"] or slug(settings["series"]) != settings["series"]:

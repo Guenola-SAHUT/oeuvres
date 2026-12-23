@@ -1,6 +1,9 @@
 source: Aquarelle/Portraits De Maison/Scans/Aquarelle - Provence.jpg
 source_sha256: e5ec3ed498ab9f2d9d3caa861f9034dc210fec24394412b20dab5733def83557
 title: Provence
+description: "Un mas aux tuiles roses et aux volets clairs, entouré de cyprès et de pins, au bout d’une longue piscine bordée de pelouses."
+title_english: "Provence"
+description_english: "A farmhouse with pink roof tiles and pale shutters, surrounded by cypresses and pines, at the end of a long pool with lawns on both sides."
 technique: aquarelle
 series: portraits-de-maison
 size_cm: null

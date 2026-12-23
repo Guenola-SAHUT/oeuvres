@@ -2,6 +2,9 @@ source: Archives Odoo/dimanche.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1500-32f7d8fd/Huile-Dimanche.jpg
 source_sha256: 325999ec8280d2bbce258b92e3c02739a1732f0fbe3a51b8a24870613bc04eed
 title: Dimanche
+description: "Une table dressée à l’ombre d’un arbre, un banc avec coussins et chapeaux, devant une maison de pierre aux volets bleu pâle."
+title_english: "Sunday"
+description_english: "A table laid in the shade of a tree, a bench with cushions and hats, in front of a stone house with pale blue shutters."
 technique: huile
 series: campagne
 size_cm: null

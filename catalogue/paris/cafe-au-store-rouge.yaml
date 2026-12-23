@@ -2,6 +2,9 @@ source: Archives Odoo/cafe-au-store-rouge.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1461-9849426a/IMG_3613.jpg
 source_sha256: 6e695fa408b93ded94e6465aa327a98b2bb45ed9e8f0b3776f2e30092c22cedb
 title: Café au store rouge
+description: "Des clients attablés à une terrasse sous un grand store rouge, un serveur au milieu, au pied d’un immeuble à balcons."
+title_english: "Café with a red awning"
+description_english: "Customers at the tables of a terrace under a large red awning, a waiter among them, at the foot of a building with balconies."
 technique: huile
 series: paris
 size_cm: null

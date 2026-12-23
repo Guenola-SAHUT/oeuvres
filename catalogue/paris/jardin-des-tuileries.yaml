@@ -2,6 +2,9 @@ source: Archives Odoo/jardin-des-tuileries.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1463-65ff1791/Huile-Jardin-des-Tuileries.jpg
 source_sha256: d365543c10ec41fe22d493e6306f0f6e4dbb191951ffe65782c00048da42c97a
 title: Jardin des Tuileries
+description: "Des promeneurs assis sur des bancs et des chaises à l’ombre d’un grand arbre, près d’un socle de pierre, dans un jardin clair."
+title_english: "Tuileries Garden"
+description_english: "People sit on benches and chairs in the shade of a large tree, near a stone pedestal, in a bright garden."
 technique: huile
 series: paris
 size_cm: null

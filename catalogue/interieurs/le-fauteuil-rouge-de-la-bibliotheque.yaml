@@ -2,6 +2,9 @@ source: Archives Odoo/le-fauteuil-rouge-de-la-bibliotheque.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1442-5cca5ec0/Huile-Le-fauteuil-rouge-de-la-bibliotheque.jpg
 source_sha256: ca5ffb483dc8dec0a4cb8c0c5d945a43923f22616f91057818b3499aa30e7f65
 title: Le fauteuil rouge de la bibliothèque
+description: "Un fauteuil rouge près d’une échelle et de rayonnages de livres, à côté d’une porte ouverte et d’une cheminée."
+title_english: "The red armchair in the library"
+description_english: "A red armchair near a ladder and shelves of books, beside an open door and a fireplace."
 technique: huile
 series: interieurs
 size_cm: null

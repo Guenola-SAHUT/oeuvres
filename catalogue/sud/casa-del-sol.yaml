@@ -2,6 +2,9 @@ source: Archives Odoo/casa-del-sol.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1538-8a5fed0b/Huile-Casa-del-sol.jpg
 source_sha256: 10d6161e58ef094e0dcd2d0195af30e03f0c0d6447a2826c3c5533a82968bde0
 title: Casa del Sol
+description: "Une fillette en blanc lit, un genou posé sur une banquette couverte de coussins rayés, devant un feuillage jaune et vert."
+title_english: "Casa del Sol"
+description_english: "A little girl in white reads, one knee on a bench covered with striped cushions, in front of yellow and green leaves."
 technique: huile
 series: sud
 size_cm: null

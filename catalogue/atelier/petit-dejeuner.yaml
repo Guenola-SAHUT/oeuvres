@@ -2,6 +2,9 @@ source: Archives Odoo/petit-dejeuner.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1525-0b157fcd/Huile-Petit-dejeuner.jpg
 source_sha256: 0abbe74524126b7e65680c57e56f78e31894ec7bfeaf6587784b17ec9c286f85
 title: Petit déjeuner
+description: "Des pots de confiture, une bouteille de jus, une cafetière argentée, une tasse et une part de gâteau sur une nappe rouge."
+title_english: "Breakfast"
+description_english: "Jam jars, a bottle of juice, a silver coffee pot, a cup and a slice of cake on a red tablecloth."
 technique: huile
 series: atelier
 size_cm: null

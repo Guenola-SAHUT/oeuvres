@@ -2,6 +2,9 @@ source: Archives Odoo/brassees-de-fleurs.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1496-c60e4fcf/Huile-Brassees-de-fleurs.jpg
 source_sha256: 84f43ebe7cf49ec9bdbef2cb22f5ba6d7ba7edecd5f7ecfb0c1b592da5595b60
 title: Brassées de fleurs
+description: "Des bouquets roses, mauves et blancs dans des vases de verre, disposés sur une table et une étagère chez un fleuriste."
+title_english: "Armfuls of flowers"
+description_english: "Pink, mauve and white bouquets in glass vases, arranged on a table and a shelf at a florist’s."
 technique: huile
 series: campagne
 size_cm: null

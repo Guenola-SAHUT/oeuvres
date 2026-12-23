@@ -2,6 +2,9 @@ source: Archives Odoo/toscane.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1491-17924388/Huile-Toscane.jpg
 source_sha256: 6923a645f30bcd7e9219dc34b7f6a210d21692940e97b25f4af216ac942ece61
 title: Toscane
+description: "Une longue table dressée avec des fleurs et des chaises en bois, en plein air, devant des collines et des arbres sombres."
+title_english: "Tuscany"
+description_english: "A long outdoor table decorated with flowers and surrounded by wooden chairs, with hills and dark trees beyond."
 technique: huile
 series: campagne
 size_cm: null

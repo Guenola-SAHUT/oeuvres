@@ -2,6 +2,9 @@ source: Archives Odoo/quentin.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1424
 source_sha256: 3cc8d3061f0bd537db7bb09db20abbd882e5018da46a76e7d25bea25ae2d89c0
 title: Quentin
+description: "Un jeune homme souriant en chemise bleue et short, assis sur un rocher, avec derrière lui la plage à marée basse."
+title_english: "Quentin"
+description_english: "A smiling young man in a blue shirt and shorts sits on a rock, with the beach at low tide behind him."
 technique: huile
 series: enfance
 size_cm: null

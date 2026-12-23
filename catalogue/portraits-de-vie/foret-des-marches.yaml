@@ -2,6 +2,9 @@ source: Archives Odoo/foret-des-marches.jpg
 source_url: https://www.guenola-sahut.fr/web/image/1280-bd19be0d/Aquarelle-Foret-des-marches.jpg
 source_sha256: 8bacf88607bc342d4d67c8e2c6ead2ef26a3c6f570f4b2eecb84d25cc30d706f
 title: Forêt des Marches
+description: "Planche avec une grande carte de la forêt numérotée en parcelles, entourée de vues de cerfs, sanglier, renard, chien et maisons."
+title_english: "Forêt des Marches"
+description_english: "A board with a large map of the forest divided into numbered plots, surrounded by views of deer, a wild boar, a fox, a dog and houses."
 technique: aquarelle
 series: portraits-de-vie
 size_cm: null
