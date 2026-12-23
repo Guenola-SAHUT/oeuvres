@@ -176,6 +176,7 @@ To refresh an existing entry, run `uv run --locked python scripts/proposer.py --
 | `title`, `technique`, `series` | Display title, one of `huile`, `aquarelle` or `sanguine`, and the ASCII identifier of the series. Use lowercase words separated by hyphens for the series and file name. |
 | `description` | Optional. French text alternative of the image for a blind visitor, one sentence of 60 to 160 characters. It does not repeat the title or the technique. |
 | `title_english`, `description_english` | Optional. English translation of `title` and `description`, for the English pages of the website. A name of a person or a place stays in French. |
+| `detail` | Optional. Centre of the close-up that the website shows under the whole work, as `[x, y]` fractions of the image, from the top left corner. Choose a place where the brushwork is visible. The website shows no close-up when the image is less than 1613 pixels wide. |
 | `size_cm` | Two dimensions in centimetres, as `[width, height]` of the image, or `null` if unknown. The generator stops when the order does not match the orientation of the image. With a `calibration`, the generator measures the current `crop` again and warns when `size_cm` differs from the result by more than 3 % or twice the uncertainty. |
 | `order` | Optional position in the former gallery, starting at 1. |
 | `valide` | `false` until the artist validates the correction against the physical work. The generator writes to `images/` only when this value is `true`. |

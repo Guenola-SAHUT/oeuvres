@@ -4,6 +4,7 @@ title: Place du marché
 description: "Une place aux maisons roses et au minaret, avec un grand arbre à gauche, des auvents et de petites silhouettes au marché."
 title_english: "Market square"
 description_english: "A square with pink houses and a minaret, a large tree on the left, awnings and small figures at the market."
+detail: [0.78, 0.55]
 technique: huile
 series: maroc
 size_cm:
